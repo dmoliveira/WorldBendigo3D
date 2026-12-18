@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" width="1600" height="440" role="img" aria-labelledby="title desc">
+  <title id="title">World Bendigo 3D</title>
+  <desc id="desc">A cream and red tram runs along Pall Mall below the gold-lit clock tower of Bendigo’s former post office. A compass rose and stars point the way.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".25">
+      <stop stop-color="#0a2024"/><stop offset=".46" stop-color="#123337"/><stop offset="1" stop-color="#316865"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffe0a4" stop-opacity=".84"/><stop offset=".7" stop-color="#e4c47c" stop-opacity=".08"/><stop offset="1" stop-color="#d3ac6a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sand" x2=".1" y2="1">
+      <stop stop-color="#fff0bd"/><stop offset=".58" stop-color="#d2aa6f"/><stop offset="1" stop-color="#765436"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#de6342"/><stop offset="1" stop-color="#902f24"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1600" height="440" rx="24"/></clipPath>
+    <g id="star" fill="#ffdc94"><path d="M0-11Q1-1 8 0Q1 1 0 11Q-1 1-8 0Q-1-1 0-11"/></g>
+    <g id="bay">
+      <path fill="#855c3f" d="M0 0h53v104H0z"/>
+      <path fill="url(#sand)" d="M1 0h49v100H1z"/>
+      <path fill="#173334" d="M10 86V40a16 16 0 0 1 32 0v46z"/>
+      <path d="M7 40a19 19 0 0 1 38 0M6 88h40" stroke="#ffdfa3" stroke-width="4" fill="none"/>
+      <path d="M26 25v62M10 41h31M10 63h31" stroke="#97754c" stroke-width="2"/>
+      <path d="M4 9h45v6H4zM1 94h48v5H1z" fill="#ffe49f"/>
+    </g>
+    <g id="tree">
+      <path d="M-5 0 -2-107H2L6 0z" fill="#102827"/>
+      <path d="M0-64-30-88M0-79 30-109" stroke="#102827" stroke-width="6"/>
+      <path fill="#34564b" d="M-29-61Q-81-68-55-114Q-69-146-35-151Q-18-183 12-159Q47-168 55-136Q85-104 56-88Q60-58 22-58Z"/>
+      <path fill="#122f2f" d="M-29-60Q-80-72-53-112Q-20-90-26-134Q-2-109 20-140Q52-148 55-125Q80-91 53-88Q56-62 19-55Z"/>
+      <path d="M-63-104Q-67-140-38-144M-30-153Q-12-180 12-159" stroke="#ffcf79" opacity=".53" stroke-width="3" fill="none"/>
+    </g>
+    <g id="pane">
+      <path fill="#142f30" d="M0 0h27v43H0z"/><path fill="#55726a" d="M2 2h22L2 29z"/>
+      <path d="M0 11h27" stroke="#e3b477" stroke-width="2"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1600" height="440" fill="url(#sky)"/>
+    <ellipse cx="1275" cy="229" rx="462" ry="379" fill="url(#glow)"/>
+    <circle cx="1254" cy="212" r="151" fill="#ffdc92"/>
+    <circle cx="1254" cy="212" r="163" fill="none" stroke="#ffe5a9" opacity=".49"/>
+    <g fill="none" stroke="#ffdb91" opacity=".22">
+      <path d="M775 440 1300-120M875 440 1350-120M1080 440 1510-120M1240 440 1700-120M1400 440 1800-80"/>
+      <path d="M697 407Q1057 270 1142-46M839 370Q1066 285 1218-87" stroke-dasharray="5 11"/>
+    </g>
+    <use href="#star" x="915" y="91"/><use href="#star" x="1024" y="47"/>
+    <use href="#star" x="1502" y="69"/><use href="#star" x="958" y="253"/>
+    <path d="M680 440 839 376 920 377 920 340 997 340 997 287 1054 287 1054 319 1100 319 1100 256 1234 256 1234 269 1465 269 1465 195 1534 195 1534 223 1600 223V440Z" fill="#254441"/>
+    <!-- Two-storey Pall Mall arcade and the tapered clock tower. -->
+    <g transform="translate(1042 204) scale(.8)">
+      <path d="M-30 0 34-50H486L513 0" fill="#173334"/>
+      <path d="M-20 3 43-42 392-42 448 3" fill="#26484a"/>
+      <use href="#bay"/><use href="#bay" x="53"/><use href="#bay" x="106"/><use href="#bay" x="159"/><use href="#bay" x="212"/><use href="#bay" x="265"/><use href="#bay" x="318"/><use href="#bay" x="371"/><use href="#bay" x="424"/>
+      <use href="#bay" y="104"/><use href="#bay" y="104" x="53"/><use href="#bay" y="104" x="106"/><use href="#bay" y="104" x="159"/><use href="#bay" y="104" x="212"/><use href="#bay" y="104" x="265"/><use href="#bay" y="104" x="318"/><use href="#bay" y="104" x="371"/><use href="#bay" y="104" x="424"/>
+      <path fill="#ffedb7" d="M-10-7h495V4H-10zM-8 99h494v9H-8zM79-7l60-35 60 35z"/>
+      <path fill="#a67851" d="m102-9 37-21 37 21z"/>
+    </g>
+    <g transform="translate(1320 19)">
+      <path d="M28 55h54v258H29z" fill="#614434"/>
+      <path d="M40 69 68 86v224H40" fill="#8e6241"/>
+      <path d="M-41 61-26 15h52l15 46" fill="#1b3536"/>
+      <path d="M-26 15h18l-8 46h-25Z" fill="#47605a"/>
+      <path d="M0 14V-12M0-10 25-6 0-2" fill="#e89e53" stroke="#ffdc92" stroke-width="2"/>
+      <path d="M-46 57h92v255h-92z" fill="url(#sand)"/>
+      <path d="M-39 62h77v64h-77z" fill="#a57648"/>
+      <circle cy="94" r="31" fill="#18302f" stroke="#ffe7a7" stroke-width="3"/>
+      <circle cy="94" r="24" fill="#fff4cf"/>
+      <circle cy="94" r="20" fill="none" stroke="#2e443e" stroke-width="3" stroke-dasharray="2 8.47"/>
+      <path d="M-12 85 0 94 15 84" stroke="#1f3732" fill="none" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-39 220v-81h78v81" fill="#7c5239"/>
+      <g transform="translate(-36 141) scale(.45 .76)">
+        <use href="#bay"/><use href="#bay" x="53"/><use href="#bay" x="106"/>
+      </g>
+      <path d="M-50 53H50v9H-50zM-52 125H52v10H-52zM-53 211H53v13H-53zM-47 50 0 22 47 50Z" fill="#ffe3a1"/>
+      <path d="M-26 47 0 31 26 47Z" fill="#a16943"/>
+      <path d="M-35 316v-59a14 14 0 0 1 28 0v59M7 316v-59a14 14 0 0 1 28 0v59" fill="#1a3132"/>
+    </g>
+    <use href="#tree" transform="translate(1468 367) scale(1.04)"/>
+    <use href="#tree" transform="translate(1580 373) scale(1.32)"/>
+    <use href="#tree" transform="translate(1003 388) scale(.72)"/>
+    <path d="M807 440 987 375 1600 342V440" fill="#0d2426"/>
+    <path d="M886 425 1600 358M999 447 1600 370" stroke="#cdaa6f" stroke-width="3"/>
+    <path d="M909 128Q1177 186 1600 109" stroke="#0d2626" stroke-width="3" fill="none"/>
+    <!-- Local tram, picked out in brass. -->
+    <g transform="translate(996 272) skewY(-5)">
+      <path d="M143-14 270-97M255-98h35" stroke="#132c2b" stroke-width="5" fill="none"/>
+      <path d="M-13 8 19-8h282l59 15" fill="#223532" stroke="#eed695" stroke-width="5"/>
+      <circle cx="54" cy="122" r="19" fill="#0c1619"/><circle cx="257" cy="122" r="19" fill="#0c1619"/>
+      <path d="M0 9h301v112H0z" fill="#ffe7ac"/>
+      <path d="M0 64h301v55H0z" fill="url(#lacquer)"/>
+      <path d="M301 9 356 16V123l-55-4z" fill="#c29b68"/>
+      <path d="M301 64 356 69v54l-55-4z" fill="#8b3226"/>
+      <g transform="translate(10 15)">
+        <use href="#pane"/><use href="#pane" x="32"/><use href="#pane" x="64"/><use href="#pane" x="96"/><use href="#pane" x="128"/><use href="#pane" x="160"/><use href="#pane" x="192"/><use href="#pane" x="224"/><use href="#pane" x="256"/>
+      </g>
+      <path fill="#182d2d" d="M308 27 325 29v32l-17-2zM331 30 349 32v32l-18-2z"/>
+      <path d="M0 70H301M0 111H301" stroke="#f4c475" stroke-width="3"/>
+      <text x="150" y="99" fill="#fff1c9" font-family="Georgia,serif" font-size="23" font-weight="bold" letter-spacing="4" text-anchor="middle">BENDIGO</text>
+      <circle cx="329" cy="91" r="10" fill="#ffebaa"/>
+      <path d="M-5 119H307L363 127" stroke="#0a181b" stroke-width="10"/>
+    </g>
+    <g transform="translate(102 108)">
+      <circle r="25" fill="none" stroke="#f3cc83" stroke-width="2"/>
+      <path fill="#f3cc83" d="M0-33 6-6 32 0 6 6 0 33-6 6-32 0-6-6Z"/>
+      <circle r="4" fill="#102e30"/>
+    </g>
+    <text x="155" y="117" fill="#f8d089" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="25" letter-spacing="6">VICTORIA · AUSTRALIA</text>
+    <text transform="translate(76 250) scale(.876 1)" fill="#fff6db" font-family="Georgia,'Times New Roman',serif" font-weight="bold" font-size="108" letter-spacing="-5">World Bendigo<tspan dx="24" fill="#f8cd80">3D</tspan></text>
+    <path d="M83 292H279M302 292H814" stroke="#c8ab72" stroke-width="2" opacity=".6"/>
+    <use href="#star" x="291" y="292"/>
+    <text x="83" y="355" font-family="Arial,Helvetica,sans-serif" font-size="36" fill="#ddede2">A first-person walk through the goldfields</text>
+  </g>
+</svg>
