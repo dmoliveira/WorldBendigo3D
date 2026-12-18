@@ -139,11 +139,15 @@ export function buildings(scene,m,data,physics,replaced) {
     const clockwise=T.ShapeUtils.isClockWise(pts)
     for(let i=1;i<points.length;i++) {
       const [x,z]=points[i-1],[u,v]=points[i]
-      physics.wall(x,z,u,v,0,false)
+      if(p.building!=='roof') physics.wall(x,z,u,v,0,false)
       const len=Math.hypot(u-x,v-z)
       if(len<.04) continue
       const yaw=Math.atan2(v-z,u-x)+(clockwise?0:Math.PI)
       const a=(x+u)/2,b=(z+v)/2
+      if(p.building==='roof') {
+        batch.box('#4b5551',a,roofY-.18,b,len,.36,.2,yaw)
+        continue
+      }
       const storey=h/floors
       const count=Math.max(floors,Math.ceil((roofY-Math.min(ground(x,z),ground(u,v))+.5)/storey))
       const windows=Math.max(1,Math.round(len/3.55))

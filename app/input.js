@@ -3,7 +3,11 @@ import { clamp } from './geometry.js'
 export function controls(p,actions,muted) {
   const keys=new Set(), stick=document.querySelector('#stick'), canvas=document.querySelector('#view')
   let mx=0,mz=0,look=null,joy=null,pace=0
-  const settings={sensitivity:1,run:false}
+  const settings={sensitivity:1,run:false,speed:2}
+  try {
+    const saved=Number(localStorage.getItem('bendigo:speed'))
+    if(saved>=1 && saved<=3) settings.speed=saved
+  } catch {}
   function reset() {
     keys.clear()
     mx=mz=0;look=joy=null
@@ -56,8 +60,9 @@ export function controls(p,actions,muted) {
     stick.firstElementChild.style.transform=`translate(${mx*box.width*.32}px,${mz*box.width*.32}px)`
   }
   stick.onlostpointercapture=()=>{mx=mz=0;joy=null;stick.firstElementChild.style.transform=''}
-  document.querySelector('#pace').onclick=e=>{
-    pace=(pace+1)%3;e.currentTarget.textContent=['Walk','Run','Sprint'][pace]
+  document.querySelector('#pace').onclick=()=>{
+    pace=(pace+1)%3
+    settings.run=false
   }
   const key=k=>Number(keys.has(k))
   const dead=n=>Math.abs(n||0)>.16?n:0

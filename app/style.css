@@ -58,7 +58,16 @@ kbd{display:inline-block;font:600 12px/20px Sans;text-align:center;min-width:21p
 #guide,#toast{top:108px;font-size:14px;font-weight:650;text-shadow:0 1px 6px #000;background:#112324bf;border-radius:25px;padding:8px 17px;color:var(--gold)}
 #toast{top:25%;font-size:16px;background:#152924eb;white-space:normal;text-align:center}
 #credit{bottom:5px;right:10px;color:#fff9;font-size:10px;text-decoration:none;text-shadow:0 1px 4px #000}
-#stick,#pace{display:none}
+#stick{display:none}
+#pace{width:142px;height:111px;right:calc(var(--edge) + 42px);bottom:calc(var(--edge) + 70px);display:flex;flex-direction:column;gap:0;border:0;border-radius:55% 55% 35% 35%;background:radial-gradient(ellipse at 50% 54%,#102024b8 12%,#10202480 50%,transparent 71%);filter:drop-shadow(0 2px 3px #12191ccc);text-shadow:0 1px 4px #0b171a}
+#pace svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-width:4}
+#pace .rim{stroke:#fff8e78c}
+#pace .ticks{stroke:#fff9;stroke-dasharray:.5 4.42;stroke-width:2.9}
+#gauge{stroke:var(--gold);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .12s linear}
+#velocity{font:670 32px/1 Sans;letter-spacing:-1.7px;font-variant-numeric:tabular-nums;margin-top:25px}
+#pace small{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+#stride{font-weight:800;color:var(--gold);font-size:11px;line-height:1.45;text-transform:uppercase;letter-spacing:1.7px;margin-top:6px}
+#pace:hover #stride{color:white;text-decoration:underline}
 #loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 20%,#294347,#122022);z-index:2}
 #loading img{width:68px}
 #loading strong{font:500 52px Serif;letter-spacing:-2px}
@@ -111,6 +120,10 @@ dialog.wide{width:880px}
   #interact{bottom:48px}
   #journal{padding:10px;font-size:12px}
   #journal span{display:none}
+  #pace{right:var(--edge);bottom:78px;width:102px;height:82px}
+  #velocity{font-size:23px;letter-spacing:-1px;margin-top:18px}
+  #stride{font-size:10px;margin-top:3px;letter-spacing:1px}
+  #pace small{font-size:8px}
   #worldmap{display:block}
   #overview{height:29dvh;margin-bottom:15px}
   dialog .list{max-height:35dvh}
@@ -118,7 +131,6 @@ dialog.wide{width:880px}
 @media(pointer:coarse){
   #stick{display:grid;place-items:center;left:25px;bottom:39px;width:108px;height:108px;border:1px solid #fff9;background:#16232b42;border-radius:50%;touch-action:none}
   #stick div{width:42%;height:42%;background:#fff9;border-radius:50%;box-shadow:0 2px 9px #131a2455}
-  #pace{display:flex;right:var(--edge);bottom:91px;font-size:13px;font-weight:700;border-radius:20px;padding:9px 17px}
   aside{bottom:auto;top:98px}
   #map{width:98px}
   #interact{bottom:159px}

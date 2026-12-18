@@ -37,7 +37,15 @@
       <span><kbd>Space</kbd> Sprint</span>
     </div>
     <div id="stick"><div></div></div>
-    <button id="pace" class="glass">Walk</button>
+    <button id="pace" aria-label="Change pace" title="Change pace: walk, run, sprint">
+      <svg viewBox="0 0 138 105" aria-hidden="true">
+        <path class="rim" d="M14 80 A56 56 0 1 1 124 80"/>
+        <path id="gauge" pathLength="100" d="M14 80 A56 56 0 1 1 124 80"/>
+        <path class="ticks" pathLength="100" d="M22 78 A48 48 0 1 1 116 78"/>
+      </svg>
+      <strong id="velocity">0.0</strong>
+      <small>km/h</small><span id="stride">Walk</span>
+    </button>
     <div id="toast" role="status" hidden></div>
     <a id="credit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
   </div>

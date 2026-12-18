@@ -143,6 +143,7 @@ export function ui(game) {
   }
   function journal() {
     show('Heritage trail','Field journal',`<p>${visited.size} of 8 notes collected. Explore a landmark on foot and interact to add its story.</p>
+      <div class="row"><span>On foot this session</span><strong id="distance">${metres(game.walked)}</strong></div>
       <div id="places" class="list"></div>
       <div class="row"><button id="start" class="primary">Start at the cathedral</button></div>
       <button id="all">All 44 places ${icon('map')}</button>`)
@@ -174,10 +175,13 @@ export function ui(game) {
       <span>Walk / run / sprint</span><span>WASD · Shift · Space</span>
       <span>Look around</span><span>Drag / arrows</span>
       <span>Lock / free mouse</span><span>Double-click / Esc</span>
+      <span>Cycle pace</span><span>Tap speedometer</span>
       <span>Interact</span><span>E</span>
       <span>City map / journal</span><span>M / J</span>
       <span>Weather / sound</span><span>T / V</span>
       <span>Reset to fountain</span><span>R</span></div>
+      <label for="speed">Movement speed <strong id="multiplier">${settings.speed}×</strong></label>
+      <input type="range" min="1" max="3" value="${settings.speed}" step=".25" id="speed">
       <label for="sensitivity">Look sensitivity</label><input type="range" min=".3" max="2" value="${settings.sensitivity}" step=".1" id="sensitivity">
       <label>Always run<input type="checkbox" id="always" ${settings.run?'checked':''}></label>
       <label>Lightweight graphics<input type="checkbox" id="low" ${low?'checked':''}></label>
@@ -188,6 +192,11 @@ export function ui(game) {
       <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Credits & sources</a> · <a href="${base}atlas/">Field atlas</a></small>
       <footer>v${version} · <a href="https://github.com/dmoliveira/WorldBendigo3D" target="_blank" rel="noopener">GitHub</a> · Made by Diego Marinho</footer>`)
     el('sensitivity').oninput=e=>settings.sensitivity=Number(e.target.value)
+    el('speed').oninput=e=>{
+      settings.speed=Number(e.target.value)
+      el('multiplier').textContent=settings.speed+'×'
+      try {localStorage.setItem('bendigo:speed',String(settings.speed))} catch {}
+    }
     el('always').onchange=e=>settings.run=e.target.checked
     el('low').onchange=e=>{low=e.target.checked;lights.set(hour,sky,low);game.resize(low)}
     el('swim').onchange=e=>{game.swim=e.target.checked;if(game.wet) game.dry()}
@@ -216,6 +225,14 @@ export function ui(game) {
     compass(ctx,p.yaw,target?Math.atan2(dx,-dz):null)
     if(t-last<.085) return
     last=t
+    const riding=game.tram.riding
+    const pace=riding?'Tram':game.wet?'Swim':['Walk','Run','Sprint'][game.pace]
+    const limit=riding?10.8:game.wet?1.3:6.4*controlsState.settings.speed
+    el('velocity').textContent=(game.speed*3.6).toFixed(1)
+    el('stride').textContent=pace
+    el('pace').disabled=riding||game.wet
+    el('pace').setAttribute('aria-label',`${pace} · ${(game.speed*3.6).toFixed(1)} km/h${riding||game.wet?'':'. Change pace'}`)
+    el('gauge').style.strokeDashoffset=100*(1-Math.min(1,game.speed/limit))
     paint(el('mini'),p,338,[p.x,p.z],visited,goal,game.tram?.position)
     let closest=sites.reduce((a,b)=>distance(a,p.x,p.z)<distance(b,p.x,p.z)?a:b)
     const featured=trail.map(i=>sites[i]).find(s=>near(s,p.x,p.z))

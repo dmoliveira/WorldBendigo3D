@@ -19,12 +19,13 @@ const poses = {
   3:[-70,-346], 4:[-163,-206], 7:[-204,-7], 8:[180,-108,159,-171,15],
   9:[223,-177], 10:[154,-120,200,-122,8], 11:[358.99,-105.6,361,-103.6,1.48],
   13:[260,-286], 18:[1025,-1198,1168,-1410,-16], 24:[411,-82], 39:[40,-27],
+  38:[-750,631],40:[950,-601],41:[1011,-1186],42:[953,-1532],43:[1154,-2099],
 }
 
 export async function places(data) {
   const file=await (await fetch(base+'atlas/data/sites.json')).json()
   return Object.entries(file).map(([id,p],i)=>{
-    const [a,b,tx=p.x,tz=p.z,aim=4]=poses[i] || [p.view[0],p.view[2]]
+    const [a,b,tx=p.x,tz=p.z,aim=i>=38?1.8:4]=poses[i] || [p.view[0],p.view[2]]
     let x=a,z=b
     if (!poses[i]) for(let k=1;k<=130;k++) {
       if(!data.buildings.some(o=>contains(o.points,x,z)) && !contains(data.lake[0],x,z)) break

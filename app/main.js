@@ -8,6 +8,7 @@ import { landmarks, hallLocal } from './landmarks.js'
 import { places } from './places.js'
 import { soundscape } from './sound.js'
 import { ui } from './interface.js'
+import { tramway } from './tram.js'
 
 const status=document.querySelector('#status')
 async function main() {
@@ -46,7 +47,9 @@ async function main() {
   status.textContent='Lighting the city…'
   document.querySelector('progress').value=90
   const p={x:0,y:0,z:0,yaw:0,pitch:0}
-  const game={p,sites,data,door,lights,sound,resize,warp,swim:false,wet:false,atDoor:false,dry:()=>warp(18)}
+  const game={p,sites,data,door,lights,sound,resize,warp,swim:false,wet:false,atDoor:false,dry:()=>warp(18),
+    speed:0,pace:0,walked:0}
+  const tram=game.tram=tramway(scene,m,game,physics)
   function warp(i) {
     const site=sites[i],[x,z,tx,tz,aim]=site.spawn
     physics.warp(x,z)
@@ -54,18 +57,25 @@ async function main() {
     p.yaw=Math.atan2(tx-x,z-tz)+(i===1 && innerWidth>850?.19:0)
     p.pitch=Math.atan2(physics.elevation(tx,tz)+aim-p.y,Math.hypot(tx-x,tz-z))
     game.wet=false
+    game.speed=0
+    tram.reset()
   }
   const hud=ui(game)
   warp(1)
   const step=1/60
   let time=0,acc=0,last=0,inside=false,ready=false
   function move(input) {
+    if(tram.riding) {
+      sound.update(step,p,0,false,game.rain)
+      return
+    }
     const oldX=p.x,oldZ=p.z
     const [before]=hallLocal(p.x,p.z)
-    physics.tick(...input,game.swim,game.wet)
+    physics.tick(...input,game.swim,game.wet,hud.controls.settings.speed)
     p.x=physics.east();p.z=physics.south()
     const [u,v]=hallLocal(p.x,p.z)
-    if(door.progress<.84 && Math.abs(u+21)<.39 && Math.abs(v)<.84 && Math.abs(before+21)>Math.abs(u+21)) {
+    if(tram.blocked(p.x,p.z,oldX,oldZ) ||
+      (door.progress<.84 && Math.abs(u+21)<.39 && Math.abs(v)<.84 && Math.abs(before+21)>Math.abs(u+21))) {
       physics.warp(oldX,oldZ);p.x=oldX;p.z=oldZ
     }
     inside=u>=-21 && u<.5 && Math.abs(v)<9.16
@@ -74,7 +84,11 @@ async function main() {
     game.wet=game.swim && lake.wet(p.x,p.z)
     const target=game.wet?lake.level+.22:physics.elevation(p.x,p.z)+1.67
     p.y+=(target-p.y)*(Math.abs(p.y-target)>.25?.1:.48)
-    sound.update(step,p,Math.hypot(p.x-oldX,p.z-oldZ),inside,game.rain)
+    const travelled=Math.hypot(p.x-oldX,p.z-oldZ)
+    if(!game.wet) game.walked+=travelled
+    game.pace=input[2]
+    game.speed=travelled/step
+    sound.update(step,p,travelled,inside,game.rain)
   }
   function frame(now) {
     const dt=last?Math.min((now-last)*.001,.15):0
@@ -84,6 +98,8 @@ async function main() {
     acc+=dt
     const input=hud.controls.read(dt)
     while(acc+1e-9>=step) { move(input);acc-=step }
+    tram.update(dt)
+    if(tram.riding) game.speed=tram.speed
     camera.position.set(p.x,p.y,p.z)
     camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
     for(const o of sectors) {

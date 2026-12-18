@@ -93,6 +93,7 @@ def bake(name, size, centre, metres):
         blocked *= blocked
         occlusion += blocked / (1 + blocked)
     mask[:, :, 2] = np.clip(255 - cv2.GaussianBlur(occlusion, (0, 0), 1.35) * 11.8, 68, 255)
+    mask = np.minimum(255, ((mask.astype("uint16") + 8) // 16) * 16).astype("uint8")
     Image.fromarray(mask).save(OUT / f"{name}.webp", lossless=True, method=4)
 
 

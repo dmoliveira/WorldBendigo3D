@@ -183,6 +183,26 @@ function cathedral(b) {
       })
     })
   }
+  b.at(-37.91,0,0,half,()=>{
+    for(const x of [-8.55,-5.76,5.76,8.55]) {
+      b.box('sandstone',x,10,.53,1.16,25,1.65)
+      for(const y of [2.5,8,13.5,19]) b.box(cream,x,y,.62,1.43,.42,1.96)
+      b.cyl(cream,x,24.65,.57,1.06,5.12,0,4,Math.PI/4)
+    }
+    for(const x of [-1.07,1.07]) {
+      b.box('timber',x,2.42,.49,2.06,4.9,.3)
+      b.box('#4b2d25',x,2.35,.66,1.64,4.2,.14)
+      b.box('gold',x*.26,2.05,.84,.09,.65,.16)
+    }
+    for(let j=0;j<3;j++) {
+      const edge=2.52+j*.41
+      for(const s of [-1,1]) {
+        column(b,s*edge,0,.75+j*.17,5.1,.21)
+        b.rod(cap,[s*edge,5.08,.72+j*.17],[0,10.59+j*.54,.72+j*.17],.23,.23,8)
+      }
+    }
+    for(let j=0;j<7;j++) b.box('#94857a',0,-.15-j*.15,1.55+j*.28,8.8,.34,.42)
+  })
   for(const [x,z,r,top,spireHeight] of [[13,0,6,48.94,36],[-34,-8.4,3,31.6,7.23],[-34,8.4,3,31.6,7.23]]) {
     b.box('sandstone',x,(top-4)/2,z,r*2,top+4,r*2)
     b.box(cream,x,top-.38,z,r*2+.68,.77,r*2+.68)
@@ -293,6 +313,30 @@ export function landmarks(scene,m,physics,sites) {
   let door
   for(const [i,angle,draw] of [
     [0,-.55,b=>cathedral(b)],
+    [4,.82,b=>{
+      b.box('brick',0,4,0,48,16,33)
+      b.box(base,0,.36,0,49,1,34)
+      b.box(cap,0,11.84,0,49,.64,34)
+      b.box(roof,0,12.49,0,47,1.12,32)
+      for(let x=-23;x<=23;x+=4.6) {
+        column(b,x,.52,16.74,11.1,.32)
+        b.box(cap,x,11.06,16.78,4.66,.38,.86)
+      }
+      pediment(b,0,12,16.73,12.22,3.13)
+      arch(b,0,.6,16.72,5,8.1)
+      b.face(sign(m,'gallery','BENDIGO   ART   GALLERY'),0,10.26,17.24,12.7,1.23)
+    }],
+    [7,.76,b=>{
+      b.box('brick',0,4.7,0,18,15.4,26)
+      for(const side of [-1,1]) {
+        b.box('slate',side*4.6,14.85,0,10.7,.48,27,0,0,-side*.53)
+        for(let j=0;j<4;j++) b.at(side*9,0,j*5.9-9,-side*half,()=>arch(b,0,1.7,.11,2.49,9,cream,true))
+      }
+      pediment(b,0,12.4,13,18.3,5.3)
+      arch(b,0,.01,13.15,4,10.7,cream,true)
+      b.box('brick',-6.44,9.1,13,5.03,23.4,5.12)
+      spire(b,-6.44,13,3.48,20.7,12.3)
+    }],
     [8,-.739,b=>{
       civic(b,43.66,22.68,15.68,9)
       pediment(b,0,16,11.34,14,3.62)
@@ -309,6 +353,14 @@ export function landmarks(scene,m,physics,sites) {
       }
     }],
     [11,0,()=>{}],
+    [12,-.74,b=>{
+      b.box('sandstone',0,3,0,21,12,15)
+      for(let x=-9;x<=9;x+=3) column(b,x,0,9,8.53,.37)
+      b.box(cap,0,8.87,8,22,.98,4.1)
+      pediment(b,0,9.35,9.77,22.4,4.17)
+      b.box(roof,0,9.4,0,21,.88,15.5)
+      for(let x=-7;x<=7;x+=3.5) b.box('window',x,3.2,7.6,1.8,6.1,.16)
+    }],
     [13,-.74,b=>{
       b.box('glass',0,1.95,0,21.8,4.5,7.8)
       for(let j=-10;j<=10;j++) b.box(cream,j,2,0,.11,4.64,7.92)
@@ -326,9 +378,12 @@ export function landmarks(scene,m,physics,sites) {
         for(let i=0;i<4;i++) physics.wall(...p[i],...p[(i+1)%4],.15,false)
       }
       if(i===0) { walls(0,0,38,11.66);walls(13,0,6.96,22) }
+      if(i===4) walls(0,0,24.36,17.04)
+      if(i===7) walls(0,0,9.2,13.34)
       if(i===8) walls(0,0,22,11.76)
       if(i===9) walls(0,0,18,10.52)
       if(i===10) walls(0,0,17.22,26)
+      if(i===12) walls(0,0,10.63,7.65)
       if(i===13) walls(0,0,11,4)
     }
     b.emit(scene)

@@ -56,19 +56,26 @@ impl World {
         }
     }
 
-    fn step(&mut self, dx: f32, dz: f32, pace: usize, swim: bool, wet: bool) {
+    fn step(&mut self, dx: f32, dz: f32, pace: usize, swim: bool, wet: bool, scale: f32) {
+        let scale = if wet { 1. } else { scale.clamp(1.,3.) };
         let (speed, ramp) = if wet { (1.3, 0.6) } else {
             [(1.55, 0.16), (3.7, 0.35), (6.4, 0.6)][pace.min(2)]
         };
+        let speed = speed * scale;
         let k = speed / dx.hypot(dz).max(1.);
         let (ax, az) = (dx*k - self.vx, dz*k - self.vz);
-        let accel = if dx == 0. && dz == 0. { 36. } else { speed / ramp };
+        let accel = if dx == 0. && dz == 0. { 36. * scale } else { speed / ramp };
         let rate = (accel * DT / ax.hypot(az).max(1e-6)).min(1.);
         self.vx += ax * rate;
         self.vz += az * rate;
-        let mut x = (self.x + self.vx * DT).clamp(-1026., 1946.);
-        let mut z = (self.z + self.vz * DT).clamp(-2766., 966.);
-        // Max 0.107 m/tick, less than the capsule radius. Resolve corners too.
+        // Keep the original collision resolution even at 3x city speed.
+        let steps = (self.vx.hypot(self.vz)*DT/0.11).ceil().clamp(1.,3.) as usize;
+        for _ in 0..steps { self.advance(DT / steps as f32,swim); }
+    }
+
+    fn advance(&mut self, dt: f32, swim: bool) {
+        let mut x = (self.x + self.vx * dt).clamp(-1026., 1946.);
+        let mut z = (self.z + self.vz * dt).clamp(-2766., 966.);
         for _ in 0..3 {
             let (i, j) = cell(x, z);
             for wall in &self.cells[j*COLUMNS+i] {
@@ -106,8 +113,8 @@ pub extern "C" fn warp(x: f32, z: f32) {
 }
 
 #[no_mangle]
-pub extern "C" fn tick(dx: f32, dz: f32, pace: usize, swim: bool, wet: bool) {
-    WORLD.with_borrow_mut(|w| w.step(dx, dz, pace, swim, wet));
+pub extern "C" fn tick(dx: f32, dz: f32, pace: usize, swim: bool, wet: bool, scale: f32) {
+    WORLD.with_borrow_mut(|w| w.step(dx, dz, pace, swim, wet, scale));
 }
 
 #[no_mangle]
@@ -123,23 +130,23 @@ mod tests {
     fn slide_along_wall_without_crossing_cell_edge() {
         let mut w = World::new();
         w.x = -19.;
-        w.add(-16., -16., -16., 17., 0., false);
-        for _ in 0..120 { w.step(1., 1., 2, false, false); }
-        assert!((w.x + 16.32).abs() < 0.001 && w.z > 7.);
-        for _ in 0..60 { w.step(-1., 0., 1, false, false); }
+        w.add(-16., -16., -16., 36., 0., false);
+        for _ in 0..120 { w.step(1., 1., 2, false, false, 3.); }
+        assert!((w.x + 16.32).abs() < 0.001 && w.z > 22.);
+        for _ in 0..60 { w.step(-1., 0., 1, false, false, 3.); }
         assert!(w.x < -17.);
     }
 
     #[test]
     fn normalised_diagonal_and_braking() {
         assert!(elevation(0.,0.).abs() < 1e-4);
-        for (i, target) in [1.55, 3.7, 6.4].into_iter().enumerate() {
+        for (i, target) in [3.1, 7.4, 12.8].into_iter().enumerate() {
             let mut w = World::new();
-            for _ in 0..60 { w.step(1., 1., i, false, false); }
+            for _ in 0..60 { w.step(1., 1., i, false, false, 2.); }
             let start = w.x.hypot(w.z);
-            for _ in 0..60 { w.step(1., 1., i, false, false); }
+            for _ in 0..60 { w.step(1., 1., i, false, false, 2.); }
             assert!((w.x.hypot(w.z)-start-target).abs() < 1e-4);
-            for _ in 0..12 { w.step(0., 0., i, false, false); }
+            for _ in 0..12 { w.step(0., 0., i, false, false, 2.); }
             assert_eq!(w.vx, 0.);
         }
     }
