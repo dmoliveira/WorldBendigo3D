@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.3.0 · Sounds of Bendigo
+
+- Location cards sit low on the screen, with a gold compass rose, local notes, and a clear view of the scene. All 44 places have descriptions.
+- Listen for the fountain, water at Lake Weeroona, rustling trees, birds, tram wheels and rain. Sound starts on the first interaction. Press **V** to mute or change the volume in settings.
+- Added pedestrians on mapped footways, street signs, crossings, benches, the park monument, lookout and mine headframe.
+- Removed the on-screen speedometer. Change speed in **H → Movement speed** or tap the pace button on touch devices. The journal still reports distance walked.
+
 ## 0.2.0 · Across town
 
 - Doubled the default walking, running and sprinting speeds to 3.1, 7.4 and 12.8 m/s. Use **H → Movement speed** to choose 1×–3×. The setting is saved locally. Faster movement uses smaller collision steps.

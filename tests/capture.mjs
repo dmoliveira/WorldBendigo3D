@@ -22,7 +22,7 @@ export async function browserSession(run) {
     await page.evaluate(()=>document.fonts.ready)
     const capture=async name=>{
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
-      await page.screenshot({path:`captures/${mobile?'mobile-':''}${name}.jpg`,quality:94})
+      await page.screenshot({path:`captures/${mobile?'mobile-':''}${name}.jpg`,quality:94,animations:'disabled'})
     }
     await run(page,capture)
     assert.deepEqual(errors,[])

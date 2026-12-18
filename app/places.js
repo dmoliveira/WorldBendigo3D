@@ -1,5 +1,6 @@
 import { base } from './geometry.js'
 import { contains } from './city.js'
+import { notes } from './notes.js'
 
 // Site indices follow the recorded handoff order. Some graph anchors were
 // inside a footprint, on the water, or on the wrong side of the landmark.
@@ -32,7 +33,9 @@ export async function places(data) {
       x=a+Math.cos(k*2.4)*k*.4
       z=b+Math.sin(k*2.4)*k*.4
     }
-    return {id,i,...p,spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || 'Bendigo',note:stories[i]?.[1]}
+    const tramNote='This stop is part of the six-stop heritage ride. Stand near the rails, call the tram and board when the doors open. You can step off at any point.'
+    return {id,i,...p,spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || (i>=38?'Heritage tram':'Bendigo'),
+      note:stories[i]?.[1] || notes[i] || (i>=38 ? tramNote : '')}
   })
 }
 

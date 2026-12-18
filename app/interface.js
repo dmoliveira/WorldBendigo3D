@@ -51,10 +51,11 @@ export function ui(game) {
     clearTimeout(toastTimer)
     toastTimer=setTimeout(()=>el('toast').hidden=true,3200)
   }
-  function show(label,title,html,wide=false) {
+  function show(label,title,html,wide=false,discovery=false) {
     controlsState.reset()
     document.exitPointerLock?.()
     panel.classList.toggle('wide',wide)
+    panel.classList.toggle('discovery',discovery)
     content.innerHTML=`<div class="eyebrow">${label}</div><h2 id="title">${title}</h2>${html}`
     if(!panel.open) panel.showModal()
     panel.scrollTop=0
@@ -83,14 +84,21 @@ export function ui(game) {
   function note(i,discover=false) {
     if(discover && trail.includes(i)) stamp(i)
     const s=sites[i],next=trail.find(j=>!visited.has(j))
-    const title=visited.has(i)?'Field note collected':s.district
+    const title=visited.has(i)?`Field note ${String(trail.indexOf(i)+1).padStart(2,'0')} · ${s.district}`:s.district
     const text=s.note||`A mapped stop at ${Math.abs(s.lat).toFixed(4)}° S, ${s.lon.toFixed(4)}° E.`
-    show(safe(title),safe(s.name),`<p>${safe(text)}</p>
-      ${discover?`<button id="continue" class="primary">Keep exploring</button>
-       ${next!==undefined?`<button id="next">Guide to ${safe(sites[next].name)} ${icon('compass')}</button>`:'<p>All eight field notes collected. The city is yours to explore.</p>'}`:
-      `<button id="travel" class="primary">Travel here</button>
-      <button id="trace">${goal===i?'Remove marker':'Show on compass'} ${icon('compass')}</button>`}
-      <button id="back">City map ${icon('map')}</button>`)
+    show(safe(title),safe(s.name),`
+      <div class="filigree"><img src="${base}compass.svg" alt=""></div>
+      <p>${safe(text)}</p>
+      ${discover && visited.has(i)?`<div class="stamps" role="img" aria-label="${visited.size} of 8 notes collected">
+        ${trail.map(j=>`<b class="${visited.has(j)?'collected':''}"></b>`).join('')}
+        <span>${visited.size===8?'Trail complete':visited.size+' / 8 collected'}</span></div>`:''}
+      <div class="note-actions">
+        <button id="back" title="City map" aria-label="City map">${icon('map')}</button>
+        ${discover?`${next!==undefined?`<button id="next">${icon('compass')} Guide to ${safe(sites[next].name)}</button>`:''}
+          <button id="continue" class="primary">Continue ${icon('arrow-right')}</button>`:
+        `<button id="trace">${icon('compass')} ${goal===i?'Remove marker':'Show on compass'}</button>
+          <button id="travel" class="primary">Travel here ${icon('arrow-right')}</button>`}
+      </div>`,false,true)
     if(discover) {
       el('continue').onclick=close
       if(el('next')) el('next').onclick=()=>guide(next)
@@ -153,6 +161,7 @@ export function ui(game) {
   }
   function daylight() {
     game.rain=sky==='rain'
+    game.hour=hour
     lights.set(hour,sky,low)
     el('sky').innerHTML=`${icon(sky==='clear' && (hour<6.5||hour>=19.7)?'moon':weather[sky])}<span id="clock">${times(hour)}</span>${icon('chevron-down')}`
     el('now').textContent=times(hour)
@@ -175,7 +184,6 @@ export function ui(game) {
       <span>Walk / run / sprint</span><span>WASD · Shift · Space</span>
       <span>Look around</span><span>Drag / arrows</span>
       <span>Lock / free mouse</span><span>Double-click / Esc</span>
-      <span>Cycle pace</span><span>Tap speedometer</span>
       <span>Interact</span><span>E</span>
       <span>City map / journal</span><span>M / J</span>
       <span>Weather / sound</span><span>T / V</span>
@@ -183,6 +191,8 @@ export function ui(game) {
       <label for="speed">Movement speed <strong id="multiplier">${settings.speed}×</strong></label>
       <input type="range" min="1" max="3" value="${settings.speed}" step=".25" id="speed">
       <label for="sensitivity">Look sensitivity</label><input type="range" min=".3" max="2" value="${settings.sensitivity}" step=".1" id="sensitivity">
+      <label for="volume">Ambient sound <strong id="volumeLabel">${sound.volume}%</strong></label>
+      <input type="range" min="0" max="100" value="${sound.volume}" id="volume">
       <label>Always run<input type="checkbox" id="always" ${settings.run?'checked':''}></label>
       <label>Lightweight graphics<input type="checkbox" id="low" ${low?'checked':''}></label>
       <label>Fictional lake swimming<input type="checkbox" id="swim" ${game.swim?'checked':''}></label>
@@ -192,6 +202,11 @@ export function ui(game) {
       <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Credits & sources</a> · <a href="${base}atlas/">Field atlas</a></small>
       <footer>v${version} · <a href="https://github.com/dmoliveira/WorldBendigo3D" target="_blank" rel="noopener">GitHub</a> · Made by Diego Marinho</footer>`)
     el('sensitivity').oninput=e=>settings.sensitivity=Number(e.target.value)
+    el('volume').oninput=e=>{
+      sound.setVolume(Number(e.target.value))
+      el('volumeLabel').textContent=sound.volume+'%'
+      if(!sound.enabled && sound.volume) audio()
+    }
     el('speed').oninput=e=>{
       settings.speed=Number(e.target.value)
       el('multiplier').textContent=settings.speed+'×'
@@ -207,6 +222,10 @@ export function ui(game) {
     el('audio').innerHTML=icon(on?'volume-2':'volume-x')
     el('audio').setAttribute('aria-label',on?'Mute sound':'Enable sound')
     refresh()
+  }
+  if(sound.enabled) {
+    el('audio').innerHTML=icon('volume-2')
+    el('audio').setAttribute('aria-label','Mute sound')
   }
   function fullscreen() {
     if(document.fullscreenElement) document.exitFullscreen()
@@ -225,14 +244,8 @@ export function ui(game) {
     compass(ctx,p.yaw,target?Math.atan2(dx,-dz):null)
     if(t-last<.085) return
     last=t
-    const riding=game.tram.riding
-    const pace=riding?'Tram':game.wet?'Swim':['Walk','Run','Sprint'][game.pace]
-    const limit=riding?10.8:game.wet?1.3:6.4*controlsState.settings.speed
-    el('velocity').textContent=(game.speed*3.6).toFixed(1)
-    el('stride').textContent=pace
-    el('pace').disabled=riding||game.wet
-    el('pace').setAttribute('aria-label',`${pace} · ${(game.speed*3.6).toFixed(1)} km/h${riding||game.wet?'':'. Change pace'}`)
-    el('gauge').style.strokeDashoffset=100*(1-Math.min(1,game.speed/limit))
+    el('pace').hidden=game.tram.riding||game.wet
+    el('pace').textContent=['Walk','Run','Sprint'][game.pace]
     paint(el('mini'),p,338,[p.x,p.z],visited,goal,game.tram?.position)
     let closest=sites.reduce((a,b)=>distance(a,p.x,p.z)<distance(b,p.x,p.z)?a:b)
     const featured=trail.map(i=>sites[i]).find(s=>near(s,p.x,p.z))

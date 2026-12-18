@@ -319,7 +319,7 @@ export function landmarks(scene,m,physics,sites) {
       b.box(cap,0,11.84,0,49,.64,34)
       b.box(roof,0,12.49,0,47,1.12,32)
       for(let x=-23;x<=23;x+=4.6) {
-        column(b,x,.52,16.74,11.1,.32)
+        if(Math.abs(x)>2.5) column(b,x,.52,16.74,11.1,.32)
         b.box(cap,x,11.06,16.78,4.66,.38,.86)
       }
       pediment(b,0,12,16.73,12.22,3.13)

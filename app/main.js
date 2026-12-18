@@ -9,6 +9,7 @@ import { places } from './places.js'
 import { soundscape } from './sound.js'
 import { ui } from './interface.js'
 import { tramway } from './tram.js'
+import { pedestrians, streets } from './street.js'
 
 const status=document.querySelector('#status')
 async function main() {
@@ -41,6 +42,8 @@ async function main() {
   buildings(scene,m,data,physics,replaced)
   rails(scene,m,data,physics)
   nature(scene,m,data,physics)
+  streets(scene,m,data,physics)
+  const crowd=pedestrians(scene,m,data,physics)
   const sectors=scene.children.filter(o=>Number.isFinite(o.userData.range))
   for(const o of sectors) o.geometry.computeBoundingSphere()
   const lights=await lit
@@ -48,7 +51,7 @@ async function main() {
   document.querySelector('progress').value=90
   const p={x:0,y:0,z:0,yaw:0,pitch:0}
   const game={p,sites,data,door,lights,sound,resize,warp,swim:false,wet:false,atDoor:false,dry:()=>warp(18),
-    speed:0,pace:0,walked:0}
+    pace:0,walked:0,hour:16}
   const tram=game.tram=tramway(scene,m,game,physics)
   function warp(i) {
     const site=sites[i],[x,z,tx,tz,aim]=site.spawn
@@ -57,7 +60,6 @@ async function main() {
     p.yaw=Math.atan2(tx-x,z-tz)+(i===1 && innerWidth>850?.19:0)
     p.pitch=Math.atan2(physics.elevation(tx,tz)+aim-p.y,Math.hypot(tx-x,tz-z))
     game.wet=false
-    game.speed=0
     tram.reset()
   }
   const hud=ui(game)
@@ -66,7 +68,7 @@ async function main() {
   let time=0,acc=0,last=0,inside=false,ready=false
   function move(input) {
     if(tram.riding) {
-      sound.update(step,p,0,false,game.rain)
+      sound.update(step,p,0,false,game.rain,tram,game.hour,false)
       return
     }
     const oldX=p.x,oldZ=p.z
@@ -87,8 +89,7 @@ async function main() {
     const travelled=Math.hypot(p.x-oldX,p.z-oldZ)
     if(!game.wet) game.walked+=travelled
     game.pace=input[2]
-    game.speed=travelled/step
-    sound.update(step,p,travelled,inside,game.rain)
+    sound.update(step,p,travelled,inside,game.rain,tram,game.hour??16,game.wet)
   }
   function frame(now) {
     const dt=last?Math.min((now-last)*.001,.15):0
@@ -99,7 +100,7 @@ async function main() {
     const input=hud.controls.read(dt)
     while(acc+1e-9>=step) { move(input);acc-=step }
     tram.update(dt)
-    if(tram.riding) game.speed=tram.speed
+    crowd(time,p)
     camera.position.set(p.x,p.y,p.z)
     camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
     for(const o of sectors) {

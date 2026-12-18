@@ -58,16 +58,7 @@ kbd{display:inline-block;font:600 12px/20px Sans;text-align:center;min-width:21p
 #guide,#toast{top:108px;font-size:14px;font-weight:650;text-shadow:0 1px 6px #000;background:#112324bf;border-radius:25px;padding:8px 17px;color:var(--gold)}
 #toast{top:25%;font-size:16px;background:#152924eb;white-space:normal;text-align:center}
 #credit{bottom:5px;right:10px;color:#fff9;font-size:10px;text-decoration:none;text-shadow:0 1px 4px #000}
-#stick{display:none}
-#pace{width:142px;height:111px;right:calc(var(--edge) + 42px);bottom:calc(var(--edge) + 70px);display:flex;flex-direction:column;gap:0;border:0;border-radius:55% 55% 35% 35%;background:radial-gradient(ellipse at 50% 54%,#102024b8 12%,#10202480 50%,transparent 71%);filter:drop-shadow(0 2px 3px #12191ccc);text-shadow:0 1px 4px #0b171a}
-#pace svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-width:4}
-#pace .rim{stroke:#fff8e78c}
-#pace .ticks{stroke:#fff9;stroke-dasharray:.5 4.42;stroke-width:2.9}
-#gauge{stroke:var(--gold);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .12s linear}
-#velocity{font:670 32px/1 Sans;letter-spacing:-1.7px;font-variant-numeric:tabular-nums;margin-top:25px}
-#pace small{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600}
-#stride{font-weight:800;color:var(--gold);font-size:11px;line-height:1.45;text-transform:uppercase;letter-spacing:1.7px;margin-top:6px}
-#pace:hover #stride{color:white;text-decoration:underline}
+#stick,#pace{display:none}
 #loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 20%,#294347,#122022);z-index:2}
 #loading img{width:68px}
 #loading strong{font:500 52px Serif;letter-spacing:-2px}
@@ -75,7 +66,7 @@ kbd{display:inline-block;font:600 12px/20px Sans;text-align:center;min-width:21p
 #loading a{font-size:13px;margin-top:23px}
 progress{height:5px;width:220px;accent-color:var(--gold)}
 dialog{max-width:calc(100vw - 28px);max-height:86dvh;width:462px;border:1px solid var(--line);border-radius:21px;background:#142523f7;color:inherit;box-shadow:0 24px 92px #06111877;padding:0;overscroll-behavior:contain}
-dialog::backdrop{background:#09131b66;backdrop-filter:blur(5px)}
+dialog::backdrop{background:#09131b52;backdrop-filter:blur(1px)}
 #content{padding:32px}
 #close{position:absolute;right:19px;top:19px;border:1px solid var(--line);border-radius:50%;width:34px;height:34px}
 h2{font:520 32px/1.15 Serif;letter-spacing:-.8px;margin:8px 27px 18px 0}
@@ -103,6 +94,35 @@ dialog.wide{width:880px}
 #choices .on{border-color:var(--gold);background:#ffda911a}
 .controls{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 .controls span:nth-child(even){text-align:right;color:var(--gold)}
+/* The field note sits below the horizon, with the landmark still in focus. */
+body:has(dialog.discovery[open]) #hud{opacity:0}
+dialog.discovery{width:640px;max-height:88dvh;margin:auto auto clamp(18px,5dvh,60px);overflow:visible;
+  border-color:#dab973bb;border-radius:5px 22px;background:linear-gradient(114deg,#142c2bf7,#172c2bf0 65%,#192e2df5);
+  box-shadow:inset 0 0 0 4px #122524,inset 0 0 0 5px #e8ce892e,0 10px 55px #08100f88}
+dialog.discovery::backdrop{background:linear-gradient(transparent 42%,#10202219 58%,#07171670);backdrop-filter:none}
+.discovery #content{padding:35px 31px 24px;max-height:87dvh;overflow:auto}
+.discovery h2{text-align:center;font-size:clamp(25px,3vw,34px);line-height:1.06;margin:8px 0 14px;color:#fff4cf}
+.discovery .eyebrow{text-align:center;letter-spacing:2.5px;font-weight:650;font-size:11px}
+.discovery p{font-size:16px;line-height:1.55;color:#f8f3e4;text-align:center;margin:0 auto 17px;max-width:54ch;text-wrap:pretty}
+.discovery #close{top:14px;right:14px;border:0;color:#e8ddc5}
+.filigree,.stamps,.note-actions{display:flex;align-items:center;justify-content:center}
+.filigree{position:absolute;left:50%;transform:translateX(-50%);top:-29px;gap:6px;pointer-events:none}
+.filigree img{width:54px;filter:drop-shadow(0 3px 5px #0d1b1a55)}
+.filigree:before,.filigree:after{content:"";width:76px;height:1px;background:#efcd87}
+.stamps{gap:9px;color:var(--gold);font-size:12px;letter-spacing:.3px;margin:0 0 18px}
+.stamps b{width:8px;height:8px;border:1px solid #e6c686aa;transform:rotate(45deg)}
+.stamps .collected{background:var(--gold);box-shadow:0 0 6px #ffcc6777}
+.stamps span{margin-left:4px}
+.note-actions{border-top:1px solid #e5cf9633;padding-top:15px;gap:11px}
+.note-actions button:not(#close){margin:0;border-radius:6px 12px;justify-content:center;font-size:14px;line-height:1.18;min-height:43px}
+.note-actions #back{width:44px;flex:none}
+.note-actions button.primary:not(#close){width:auto;flex:none;min-width:139px;margin-left:auto}
+.note-actions #next,.note-actions #trace{flex:1;width:auto}
+.note-actions .primary svg{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+  dialog.discovery[open]{animation:rise .29s ease-out both}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+}
 @media(hover:hover){button:hover,#map:hover span,dialog button:not(#close):hover{border-color:var(--gold);background:#2c3f3d}a:hover{text-decoration:underline!important}}
 @media(max-width:1100px){#place{display:none}#tips{gap:12px}#journal{gap:7px}#journal kbd{display:none}#heading{width:25vw}}
 @media(max-width:880px),(pointer:coarse){
@@ -120,15 +140,12 @@ dialog.wide{width:880px}
   #interact{bottom:48px}
   #journal{padding:10px;font-size:12px}
   #journal span{display:none}
-  #pace{right:var(--edge);bottom:78px;width:102px;height:82px}
-  #velocity{font-size:23px;letter-spacing:-1px;margin-top:18px}
-  #stride{font-size:10px;margin-top:3px;letter-spacing:1px}
-  #pace small{font-size:8px}
   #worldmap{display:block}
   #overview{height:29dvh;margin-bottom:15px}
   dialog .list{max-height:35dvh}
 }
 @media(pointer:coarse){
+  #pace{display:flex;right:var(--edge);bottom:83px;font-size:13px;font-weight:700;border-radius:20px;padding:9px 17px;color:var(--gold);min-width:80px}
   #stick{display:grid;place-items:center;left:25px;bottom:39px;width:108px;height:108px;border:1px solid #fff9;background:#16232b42;border-radius:50%;touch-action:none}
   #stick div{width:42%;height:42%;background:#fff9;border-radius:50%;box-shadow:0 2px 9px #131a2455}
   aside{bottom:auto;top:98px}
@@ -147,5 +164,13 @@ dialog.wide{width:880px}
   aside{top:85px;bottom:auto}
   #interact{font-size:13px;width:max-content;max-width:92vw;white-space:normal}
   #guide{font-size:12px;top:84px;left:auto;right:14px;transform:none;max-width:60vw;white-space:normal}
+  .discovery #content{padding:31px 18px 17px}
+  .discovery .eyebrow{font-size:9px;letter-spacing:1.6px;margin:0 15px}
+  .discovery p{font-size:14px}
+  .discovery #close{right:6px;top:5px}
+  .note-actions{gap:6px;flex-wrap:wrap}
+  .note-actions button:not(#close){padding:9px;font-size:13px}
+  .note-actions #next,.note-actions #trace{order:-1;flex-basis:100%}
+  .note-actions button.primary:not(#close){flex:1}
 }
 @media(max-height:520px){#interact{bottom:21px}#map{width:78px}#stick{width:80px;height:80px;bottom:15px}#tips{display:none}aside{top:79px;bottom:auto}#content{padding:21px}#guide{top:65px}}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" fill="none" stroke="#f7d38a">
+  <title>Gold compass rose</title>
+  <circle cx="45" cy="45" r="40" fill="#18312f" stroke-width="2"/>
+  <circle cx="45" cy="45" r="35" stroke-dasharray="1 3"/>
+  <circle cx="45" cy="45" r="25" opacity=".5"/>
+  <path d="M45 10 51 39 80 45 51 51 45 80 39 51 10 45 39 39Z"/>
+  <path d="M45 10V45L39 39ZM80 45H45L51 39ZM45 80V45L51 51ZM10 45H45L39 51Z" fill="#f7d38a"/>
+  <path d="M34 34 24 24 34 29M56 34 66 24 56 29M34 56 24 66 29 56M56 56 66 66 61 56"/>
+  <circle cx="45" cy="45" r="5" fill="#142522"/>
+  <circle cx="45" cy="45" r="2" fill="#f7d38a"/>
+</svg>
