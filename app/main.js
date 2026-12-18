@@ -27,11 +27,12 @@ async function main() {
   }
   resize()
   window.addEventListener('resize',()=>resize())
-  const [module,raw,maps]=await Promise.all([
+  const [module,raw,maps,infill]=await Promise.all([
     fetch(engine).then(r=>r.arrayBuffer()).then(bytes=>WebAssembly.instantiate(bytes)),
-    fetch(base+'atlas/data/city.geojson').then(r=>r.json()),textures()
+    fetch(base+'atlas/data/city.geojson').then(r=>r.json()),textures(),
+    fetch(base+'map/infill.json').then(r=>r.json()),
   ])
-  const physics=module.instance.exports,data=localData(raw),m=materials(maps)
+  const physics=module.instance.exports,data=localData(raw,infill),m=materials(maps)
   const sites=await places(data), sound=soundscape()
   status.textContent='Building the streets…'
   document.querySelector('progress').value=54

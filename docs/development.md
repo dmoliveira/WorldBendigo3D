@@ -43,6 +43,20 @@ npm run build
 
 The [Rust source](../app/engine/world.rs) samples the local elevation grid and tests a grounded capsule footprint against segments in 128 m cells. At higher speeds it subdivides each tick to keep individual advances below 11 cm. The [city loader](../app/city.js) and [landmark models](../app/landmarks.js) register the walls. Building outlines, shopfronts, tree placement and doors are approximations. The compass indicates direction, not a verified pedestrian route.
 
+## Refresh the city map
+
+The playable map uses the handoff’s local metres, with east positive and south positive. The [original map](../public/atlas/data/city.geojson) supplies 2,507 building polygons, streets, paths, green space and tram rails. The original comparison atlas keeps its own geometry. The [supplement](../public/map/infill.json) adds rows `[source ID, inferred type, estimated height in metres or null, open X/Z ring]`. A `vic:` ID is a Vicmap PFI and part index. An `ms:` ID is a one-based line in the pinned Microsoft tile. The separate `heights` table is keyed by original OSM ID.
+
+With the Python environment below, regenerate the supplement before the ground masks:
+
+```sh
+.venv/bin/pip install 'shapely>=2,<3'
+.venv/bin/python tools/footprints.py .venv/map-cache
+.venv/bin/python tools/bake.py
+```
+
+The tool caches the source downloads. The Vicmap WFS is live; retain its cached response for an exact rebuild. Original outlines take precedence. The Microsoft layer uses a median translation from 428 overlapping footprints (intersection/union ≥ 0.62), 1.73 m west and 1.39 m south for this snapshot. We accept estimates for unnamed OSM buildings without mapped height or levels only above 0.72 overlap. We exclude additions overlapping existing buildings, buffered streets, paths, railway lines, visible watercourses, pitches and the lake. We do not split merged estimates across existing lots. Residential use, entrances, windows, roof profiles and many heights remain inferred. See [data credits](../NOTICE.md).
+
 ## Rebuild the art
 
 The runtime reads [local art](../public/art/) and [audio](../public/sound/). To regenerate the ground masks, foliage and stereo loops use Python 3.12, NumPy, SciPy, Pillow, OpenCV and FFmpeg:

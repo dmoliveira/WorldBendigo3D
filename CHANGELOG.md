@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.4.0 · Neighbourhoods
+
+- Added 5,630 building outlines from Vicmap and Microsoft to the handoff’s 2,507 OpenStreetMap footprints. Rebuilt ground shading, collisions and the in-game map together. The original field atlas remains a comparison view.
+- Added domestic façades, pitched roofs and street-facing verandahs. Mapped heights and levels take priority over aerial estimates. Named storefronts use the map’s names.
+- Pan and zoom the map, see all 44 sites and open a place’s real OpenStreetMap record. Look for street labels and a distance scale.
+
 ## 0.3.1 · A smoother tram ride
 
 - Board from the same area where you called the tram. The prompt now changes as soon as the tram arrives.

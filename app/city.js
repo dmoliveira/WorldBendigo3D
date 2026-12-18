@@ -1,22 +1,26 @@
 import * as T from 'three'
-import { Batch, TAU, canvasMap, random, sign } from './geometry.js'
+import { Batch, TAU, canvasMap, random } from './geometry.js'
+import { cladding, cottage, frontage, streetIndex } from './neighbourhood.js'
 
 export function project([lon,lat]) {
   return [(lon-144.278283493)*89295,(-36.75960689-lat)*110979]
 }
-export function localData(data) {
+export function localData(data,infill) {
   const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),lake:null}
   for (const {id,geometry:g,properties:p} of data.features) {
     const coords=g.coordinates
     if (g.type==='Polygon') {
       const points=coords[0].map(project)
       if (id==='r7324151_0') result.lake=coords.map(ring=>ring.map(project))
-      if(p.building) result.buildings.push({id,p,points})
+      if(p.building) result.buildings.push({id,p,points,estimate:infill?.heights[id]})
       else if(['park','pitch','garden'].includes(p.leisure)) result.parks.push(points)
     } else if (g.type==='LineString') {
       if(p.railway==='tram') result.rails.set(id,coords.map(project))
       if(p.highway) result.roads.push({p,points:coords.map(project)})
     } else if(g.type==='Point' && p.natural==='tree') result.trees.push(project(coords))
+  }
+  for(const [id,building,estimate,ring] of infill?.buildings || []) {
+    result.buildings.push({id,p:{building},points:[...ring,ring[0]],estimate})
   }
   return result
 }
@@ -112,13 +116,27 @@ function facadeMap(i) {
 
 export function buildings(scene,m,data,physics,replaced) {
   const rand=random(71), cells=new Map(), ground=physics.elevation
+  const street=streetIndex(data.roads)
+  data.street=street
+  m.cladding=cladding()
   const facades=Array.from({length:7},(_,i)=>facadeMap(i))
   for(let i=0;i<facades.length;i++) m['street'+i]=new T.MeshStandardMaterial({
     map:facades[i],vertexColors:true,side:T.DoubleSide,roughness:.82,
   })
   m.roof=new T.MeshLambertMaterial({color:0x625a53,vertexColors:true,side:T.DoubleSide})
-  const shopNames=['B E N D I G O','C O F F E E','B O O K S','G O L D S M I T H','B A K E R Y','F L O R I S T']
-  for(const {points,p,id} of data.buildings) {
+  const names=data.buildings.filter(({p,points:[[x,z]],id})=>p.name && !replaced.has(id) &&
+    Math.abs(x)<460 && Math.abs(z)<380).map(({p})=>p.name)
+  const rows=Math.ceil(names.length/4)
+  m.signs=new T.MeshLambertMaterial({map:canvasMap(2048,rows*96,c=>{
+    c.font='bold 46px Georgia';c.textAlign='center';c.textBaseline='middle'
+    names.forEach((name,i)=>{
+      const x=i%4*512,y=Math.floor(i/4)*96
+      c.fillStyle=['#254b43','#622f26','#344155'][i%3];c.fillRect(x,y,512,96)
+      c.fillStyle='#fff0cd';c.fillText(name.toUpperCase(),x+256,y+48,480)
+    })
+  })})
+  for(const building of data.buildings) {
+    const {points,p,id,estimate}=building
     if(replaced.has(id) || points.length<4) continue
     const [ox,oz]=points[0]
     const key=`${Math.floor(ox/256)},${Math.floor(oz/256)}`
@@ -126,9 +144,16 @@ export function buildings(scene,m,data,physics,replaced) {
     const [batch,trim]=cells.get(key)
     const centre=Math.abs(ox)<460 && Math.abs(oz)<380
     const pts=points.slice(0,-1).map(pt=>new T.Vector2(...pt))
-    const floors=Number(p['building:levels']) || (centre ? 2+Math.floor(rand()*2) : 1)
+    if(!['roof','carport'].includes(p.building)) {
+      for(let i=1;i<points.length;i++) physics.wall(...points[i-1],...points[i],0,false)
+    }
+    if(['house','detached','semidetached_house','shed','garage','carport'].includes(p.building)) {
+      cottage(batch,trim,building,pts,ground,street)
+      continue
+    }
+    const floors=Number(p['building:levels']) || (estimate?Math.max(1,Math.round(estimate/3.8)):centre ? 2+Math.floor(rand()*2) : 1)
     const type=Math.floor(rand()*7)
-    const h=parseFloat(p.height) || (floors*3.72+.58)
+    const h=parseFloat(p.height) || estimate || (floors*3.72+.58)
     const roofY=ground(ox,oz)+h
     const buffer=batch.buffer('roof'), k=buffer.p.length/3
     for(const [x,z] of points.slice(0,-1)) {
@@ -137,9 +162,9 @@ export function buildings(scene,m,data,physics,replaced) {
     }
     for(const [a,b,c] of T.ShapeUtils.triangulateShape(pts,[])) buffer.idx.push(k+a,k+c,k+b)
     const clockwise=T.ShapeUtils.isClockWise(pts)
+    const front=centre?frontage(points,clockwise,street):-1
     for(let i=1;i<points.length;i++) {
       const [x,z]=points[i-1],[u,v]=points[i]
-      if(p.building!=='roof') physics.wall(x,z,u,v,0,false)
       const len=Math.hypot(u-x,v-z)
       if(len<.04) continue
       const yaw=Math.atan2(v-z,u-x)+(clockwise?0:Math.PI)
@@ -157,12 +182,19 @@ export function buildings(scene,m,data,physics,replaced) {
         const batch=trim
         batch.box('#c8b290',0,0,0,len+.08,.27,.42)
         batch.box('#ffebce',0,-.31,0,len,.12,.31)
-        if(len>7 && len<68) {
-          const y=ground(a,b)-roofY+3.45
+        if(i===front && len>4 && len<68 && h>3.5) {
+          const y=ground(a,b)-roofY+3.35
           batch.box(['#30433a','#693635','#37383c'][type%3],0,y,.72,len,.2,1.65)
           batch.box('#eadcb2',0,y-.15,1.5,len,.11,.1)
-          const name=shopNames[Math.floor(rand()*shopNames.length)]
-          batch.face(sign(m,name,name),0,y,1.58,Math.min(len*.75,5.7),.64)
+          const index=names.indexOf(p.name)
+          if(index>=0) {
+            const uv=batch.buffer('signs').uv,start=uv.length
+            batch.face('signs',0,y,1.58,Math.min(len*.87,6.3),.84)
+            for(let j=start;j<uv.length;j+=2) {
+              uv[j]=(index%4+.01+.98*uv[j])/4
+              uv[j+1]=1-(Math.floor(index/4)+.99-.98*uv[j+1])/rows
+            }
+          }
           for(let d=-len/2+.6;d<len/2;d+=3.5) {
             batch.box('iron',d,y-2,1.43,.075,4,.075)
             batch.box('#ffe2bb',d,y-.33,1.43,.18,.18,.18)

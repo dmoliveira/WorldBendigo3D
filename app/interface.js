@@ -1,7 +1,7 @@
 import { createIcons, Sun, Cloud, CloudRain, CloudFog, Moon, VolumeX, Volume2, Settings2, ChevronDown,
   Maximize, Minimize, Map, BookOpen, MapPin, Mouse, X, CheckCircle2, Compass, ArrowRight } from 'lucide'
 import { cartography, trail, distance, near } from './places.js'
-import { TAU, base } from './geometry.js'
+import { TAU, base, clamp } from './geometry.js'
 import { controls } from './input.js'
 import { version } from '../package.json'
 
@@ -45,7 +45,7 @@ export function ui(game) {
   try {
     for(const i of JSON.parse(localStorage.getItem('bendigo:stamps')||'[]')) if(trail.includes(i)) visited.add(i)
   } catch {}
-  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1, lastTramPrompt=''
+  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1, lastTramPrompt='', mapObserver
   function toast(text) {
     el('toast').textContent=text;el('toast').hidden=false
     clearTimeout(toastTimer)
@@ -53,6 +53,7 @@ export function ui(game) {
   }
   function show(label,title,html,wide=false,discovery=false) {
     controlsState.reset()
+    mapObserver?.disconnect()
     document.exitPointerLock?.()
     panel.classList.toggle('wide',wide)
     panel.classList.toggle('discovery',discovery)
@@ -88,9 +89,12 @@ export function ui(game) {
     const s=sites[i],next=trail.find(j=>!visited.has(j))
     const title=visited.has(i)?`Field note ${String(trail.indexOf(i)+1).padStart(2,'0')} · ${s.district}`:s.district
     const text=s.note||`A mapped stop at ${Math.abs(s.lat).toFixed(4)}° S, ${s.lon.toFixed(4)}° E.`
+    const type={n:'node',w:'way',r:'relation'}[s.id[0]]
     show(safe(title),safe(s.name),`
       <div class="filigree"><img src="${base}compass.svg" alt=""></div>
       <p>${safe(text)}</p>
+      ${discover?'':`<a class="source-map" href="https://www.openstreetmap.org/${type}/${s.id.slice(1).split('_')[0]}" target="_blank" rel="noopener">
+        ${icon('map-pin')} ${Math.abs(s.lat).toFixed(5)}° S, ${s.lon.toFixed(5)}° E · OpenStreetMap ↗</a>`}
       ${discover && visited.has(i)?`<div class="stamps" role="img" aria-label="${visited.size} of 8 notes collected">
         ${trail.map(j=>`<b class="${visited.has(j)?'collected':''}"></b>`).join('')}
         <span>${visited.size===8?'Trail complete':visited.size+' / 8 collected'}</span></div>`:''}
@@ -123,33 +127,74 @@ export function ui(game) {
   }
   function map() {
     show('Bendigo · 44 places','City map',`<div id="worldmap">
-      <canvas id="overview" aria-label="Numbered heritage stops. Select one on the map or in the list."></canvas>
+      <div class="map-sheet">
+        <canvas id="overview" aria-label="Map of Bendigo, north up. Drag to pan or select a place in the list."></canvas>
+        <div class="map-tools">
+          <button id="nearby">Around me</button><button id="extent">All sites</button>
+          <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+        </div>
+      </div>
       <section><input type="search" id="find" placeholder="Find a landmark…" aria-label="Find a landmark">
       <div id="places" class="list"></div></section></div>
-      <small>Choose a place to travel or set a compass marker. Numbers mark the heritage trail. Follow streets around buildings.<br>
-      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
-      <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
+      <small>Drag to pan. Select a pin to travel or set a compass marker. Numbers mark the heritage trail, red dots mark tram stops.<br>
+       © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
+       Vicmap © State of Victoria · Microsoft · <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Sources</a> ·
+       <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
     const ordered=[...trail.map(i=>sites[i]),...sites.filter(s=>!trail.includes(s.i)).sort((a,b)=>distance(a,p.x,p.z)-distance(b,p.x,p.z))]
     list(ordered)
     el('find').oninput=e=>list(ordered.filter(s=>s.name.toLowerCase().includes(e.target.value.toLowerCase())))
     const canvas=el('overview')
-    const center=[25,-105]
+    const center=[p.x,p.z]
+    let range=760,drag=null
     const draw=()=>{
       const rect=canvas.getBoundingClientRect()
+      if(!rect.width || !rect.height) return
       canvas.width=Math.round(rect.width*2);canvas.height=Math.round(rect.height*2)
-      const range=Math.max(1080,620*canvas.width/canvas.height)
       paint(canvas,p,range,center,visited,goal,game.tram?.position)
-      canvas.onclick=e=>{
-        const x=center[0]+(e.offsetX-rect.width/2)*range/rect.width
-        const z=center[1]+(e.offsetY-rect.height/2)*range/rect.width
-        const i=trail.find(i=>distance(sites[i],x,z)<range*25/canvas.width)
-        if(i!==undefined) note(i)
-      }
     }
+    function zoom(factor) {
+      range=clamp(range*factor,140,6200)
+      draw()
+    }
+    el('nearby').onclick=()=>{center[0]=p.x;center[1]=p.z;range=420;draw()}
+    el('extent').onclick=()=>{
+      center[0]=250;center[1]=-630
+      range=Math.max(2440,3670*canvas.width/canvas.height)
+      draw()
+    }
+    el('plus').onclick=()=>zoom(.65)
+    el('minus').onclick=()=>zoom(1/.65)
+    canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?.8:1.25)}
+    canvas.onpointerdown=e=>{
+      if(!e.isPrimary) return
+      canvas.setPointerCapture(e.pointerId)
+      drag={x:e.clientX,y:e.clientY,from:[...center],scale:range/canvas.clientWidth,moved:false}
+    }
+    canvas.onpointermove=e=>{
+      if(!drag || !e.isPrimary) return
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+      if(!drag.moved && Math.hypot(dx,dy)<5) return
+      drag.moved=true
+      center[0]=clamp(drag.from[0]-dx*drag.scale,-1040,1960)
+      center[1]=clamp(drag.from[1]-dy*drag.scale,-2780,980)
+      draw()
+    }
+    canvas.onpointerup=e=>{
+      if(!drag || !e.isPrimary) return
+      if(!drag.moved) {
+        const x=center[0]+(e.offsetX-canvas.clientWidth/2)*drag.scale
+        const z=center[1]+(e.offsetY-canvas.clientHeight/2)*drag.scale
+        const gap=s=>Math.hypot(s.x-x,s.z-z)
+        const closest=sites.reduce((a,b)=>gap(a)<gap(b)?a:b)
+        if(gap(closest)<drag.scale*15) note(closest.i)
+      }
+      drag=null
+    }
+    canvas.onpointercancel=()=>{drag=null}
     draw()
-    const observer=new ResizeObserver(draw)
-    observer.observe(canvas)
-    panel.addEventListener('close',()=>observer.disconnect(),{once:true})
+    mapObserver=new ResizeObserver(draw)
+    mapObserver.observe(canvas)
+    panel.addEventListener('close',()=>mapObserver.disconnect(),{once:true})
   }
   function journal() {
     show('Heritage trail','Field journal',`<p>${visited.size} of 8 notes collected. Explore a landmark on foot and interact to add its story.</p>
@@ -255,7 +300,7 @@ export function ui(game) {
     const featured=trail.map(i=>sites[i]).find(s=>near(s,p.x,p.z))
     if(featured) closest=featured
     el('location').textContent=closest.name
-    el('district').textContent=closest.district
+    el('district').textContent=data.street(p.x,p.z)?.name||closest.district
     const hint=el('guide')
     hint.hidden=!target
     if(target) hint.textContent=`${target.name} · ${metres(Math.hypot(dx,dz))}`

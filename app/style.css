@@ -88,7 +88,15 @@ dialog .list{overflow:auto;max-height:41dvh;scrollbar-width:thin;margin-top:14px
 dialog .list button{font-size:14px}
 dialog.wide{width:880px}
 #worldmap{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:stretch}
-#overview{display:block;width:100%;height:100%;max-height:50dvh;border-radius:14px;cursor:crosshair;touch-action:none}
+.map-sheet{position:relative;min-width:0;min-height:310px}
+#overview{position:absolute;inset:0;display:block;width:100%;height:calc(100% - 43px);border-radius:14px;cursor:grab;touch-action:none}
+#overview:active{cursor:grabbing}
+.map-tools{display:flex;position:absolute;bottom:0;left:0;right:0;gap:5px}
+.map-tools button:not(#close){width:auto;margin:0;padding:6px 10px;background:#122c2af5;min-width:34px;min-height:35px;justify-content:center;font-size:12px;font-weight:700}
+.map-tools button#minus{margin-left:auto}
+.map-tools button#minus,.map-tools button#plus{font-size:20px;line-height:1;color:var(--gold)}
+.source-map{display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;font-size:12px;margin:-3px 0 16px}
+.source-map svg{width:14px}
 #choices{display:flex;gap:5px}
 #choices button{padding:10px 0;justify-content:center;gap:6px;font-size:12px;margin:0;flex-direction:column}
 #choices .on{border-color:var(--gold);background:#ffda911a}
@@ -141,7 +149,7 @@ dialog.discovery::backdrop{background:linear-gradient(transparent 42%,#10202219 
   #journal{padding:10px;font-size:12px}
   #journal span{display:none}
   #worldmap{display:block}
-  #overview{height:29dvh;margin-bottom:15px}
+  .map-sheet{height:30dvh;min-height:190px;margin-bottom:15px}
   dialog .list{max-height:35dvh}
 }
 @media(pointer:coarse){

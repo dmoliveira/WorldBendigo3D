@@ -72,6 +72,18 @@ export function cartography(data,sites) {
   }
   c.setLineDash([4,3]);c.lineWidth=1.9;c.strokeStyle='#925e43'
   for(const line of data.rails.values()){path(line);c.stroke()}
+  const labels=[]
+  for(const {points,p} of data.roads) {
+    if(!p.name || !['primary','secondary','tertiary','trunk','residential','unclassified','pedestrian'].includes(p.highway)) continue
+    for(let i=1;i<points.length;i++) {
+      const [x,z]=points[i-1],[u,v]=points[i]
+      const length=Math.hypot(u-x,v-z)
+      if(length<25) continue
+      const a=Math.atan2(v-z,u-x)
+      labels.push({x:(x+u)/2,z:(z+v)/2,length,name:p.name,angle:Math.abs(a)>Math.PI/2?a+Math.PI:a})
+    }
+  }
+  labels.sort((a,b)=>b.length-a.length)
   function paint(canvas,p,range,center,visited,goal,tram) {
     const ctx=canvas.getContext('2d'),{width:w,height:h}=canvas,zoom=w/range
     const [cx,cz]=center
@@ -79,13 +91,30 @@ export function cartography(data,sites) {
     ctx.fillStyle='#e6d5b4';ctx.fillRect(0,0,w,h)
     ctx.drawImage(sheet,...pt(-1440,-2800),extent*zoom,extent*zoom)
     const big=canvas.id!=='mini'
-    for(const i of trail) {
-      const s=sites[i],[x,y]=pt(...s.spawn),r=big?19:10
+    if(big) {
+      const drawn=[],names=new Set()
+      ctx.font='650 22px Sans';ctx.textAlign='center';ctx.textBaseline='middle'
+      ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#f9efdb';ctx.fillStyle='#514437'
+      for(const l of labels) {
+        const [x,y]=pt(l.x,l.z)
+        if(x<44 || x>w-44 || y<32 || y>h-32 || names.has(l.name)) continue
+        const width=ctx.measureText(l.name).width
+        if(l.length*zoom<width*.42 || drawn.some(([u,v])=>Math.hypot(u-x,v-y)<width+18)) continue
+        if(sites.some(s=>Math.hypot(s.x-l.x,s.z-l.z)*zoom<width*.55+16)) continue
+        ctx.save();ctx.translate(x,y);ctx.rotate(l.angle)
+        ctx.strokeText(l.name,0,0);ctx.fillText(l.name,0,0);ctx.restore()
+        drawn.push([x,y]);names.add(l.name)
+      }
+    }
+    const order=big?[...sites.map(s=>s.i).filter(i=>!trail.includes(i)),...trail]:trail
+    for(const i of order) {
+      const s=sites[i],number=trail.indexOf(i)+1
+      const [x,y]=pt(s.x,s.z),r=big?(number?19:10):10
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
-      ctx.fillStyle=i===goal?'#b34828':visited.has(i)?'#49824f':'#203b38'
+      ctx.fillStyle=i===goal?'#b34828':visited.has(i)?'#49824f':number?'#203b38':i>=38?'#a03527':'#89672e'
       ctx.fill();ctx.strokeStyle='#fffadf';ctx.lineWidth=3;ctx.stroke()
-      if(big) {
-        ctx.fillStyle='#fff';ctx.font='bold 21px Sans';ctx.textAlign='center';ctx.fillText(trail.indexOf(i)+1,x,y+7)
+      if(big && number) {
+        ctx.fillStyle='#fff';ctx.font='bold 21px Sans';ctx.textAlign='center';ctx.fillText(number,x,y+1)
       }
     }
     if(tram) {
@@ -97,6 +126,13 @@ export function cartography(data,sites) {
     ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(18,18);ctx.lineTo(0,10);ctx.lineTo(-18,18);ctx.closePath()
     ctx.fillStyle='#c0552a';ctx.fill()
     ctx.lineWidth=4;ctx.strokeStyle='#fff9df';ctx.stroke();ctx.restore()
+    if(big) {
+      const metres=[10,20,50,100,200,500,1000].find(d=>d*zoom>=100)||1000
+      const len=metres*zoom
+      ctx.fillStyle='#173936ea';ctx.fillRect(16,h-82,len+40,66)
+      ctx.fillStyle='#fff8e7';ctx.font='bold 22px Sans';ctx.fillText(`${metres} m`,36+len/2,h-57)
+      ctx.fillRect(36,h-36,len,3);ctx.fillRect(36,h-42,3,9);ctx.fillRect(33+len,h-42,3,9)
+    }
   }
   return paint
 }

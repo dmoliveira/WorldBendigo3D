@@ -19,6 +19,8 @@ Press **E** at the fountain to collect your first field note. Choose **Guide to 
 
 For a ride instead, open **M**, choose **Stop 2: Charing Cross** and select **Travel here**. If the tram hasn’t arrived, press **E** to call it. Press **E** when you see **Board tram**. Look out the side as you pass the Shamrock, then press **E** to step off.
 
+The map covers **8,137 building footprints**. Drag to pan, use **+ / −** to zoom, or choose **All sites** to see the route from Central Deborah to Joss House. Pick a pin and follow its **OpenStreetMap** link to compare the location with the real map.
+
 | Sacred Heart Cathedral | Shamrock Hotel |
 | --- | --- |
 | ![Sandstone cathedral and spires above the hill](docs/assets/cathedral.webp) | ![The Shamrock’s verandahs overlooking the tracks](docs/assets/shamrock.webp) |
@@ -64,6 +66,6 @@ The city is an interpretation of Bendigo on Dja Dja Wurrung Country. Landmark di
 
 [Release notes](CHANGELOG.md) · [Build and test guide](docs/development.md) · [Evidence register](public/atlas/docs/Evidence.md) · [Sources and licences](NOTICE.md)
 
-Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Terrain © Commonwealth of Australia (Geoscience Australia) 2017, USGS / Mapzen.
+Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Additional buildings: Vicmap © State of Victoria and Microsoft Global ML Building Footprints. Terrain © Commonwealth of Australia (Geoscience Australia) 2017, USGS / Mapzen.
 
 Made by Diego Marinho.

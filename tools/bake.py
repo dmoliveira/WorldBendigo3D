@@ -13,6 +13,7 @@ from PIL import Image
 
 OUT = Path("public/art")
 features = json.loads(Path("public/atlas/data/city.geojson").read_text())["features"]
+infill = json.loads(Path("public/map/infill.json").read_text())
 
 
 def bake(name, size, centre, metres):
@@ -35,6 +36,11 @@ def bake(name, size, centre, metres):
     roads, paths, tracks, parks = [], [], [], []
     cv2.fillPoly(mask, [pixels([(-340, 54), (-50, -214), (15, -77), (340, -302),
                                (546, -39), (54, 419), (-308, 160)])], stone)
+    for _, kind, height, points in infill["buildings"]:
+        poly = pixels(points)
+        cv2.fillPoly(heights, [poly], height or (2.6 if kind == "shed" else 4.6))
+        cv2.fillPoly(mask, [poly], stone)
+        line(poly, 1.6, stone)
     for f in features:
         p = f["properties"]
         g = f["geometry"]
@@ -47,7 +53,8 @@ def bake(name, size, centre, metres):
         if g["type"] == "Polygon":
             if "building" in p:
                 h = p.get("building:levels", "1")
-                cv2.fillPoly(heights, [poly], (float(h) if h.isdigit() else 1) * 3.6 + 1)
+                estimate = infill["heights"].get(f["id"], (float(h) if h.isdigit() else 1) * 3.6 + 1)
+                cv2.fillPoly(heights, [poly], float(p.get("height", estimate)))
                 cv2.fillPoly(mask, [poly], stone)
                 line(poly, 4, stone)
             elif p.get("leisure") in ("park", "garden", "pitch"):

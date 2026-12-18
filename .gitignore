@@ -3,5 +3,6 @@ dist/
 captures/
 target/
 .venv/
+__pycache__/
 *.tsbuildinfo
 .DS_Store
