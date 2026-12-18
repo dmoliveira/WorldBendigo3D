@@ -38,17 +38,49 @@ pub extern "C" fn elevation(x: f32, z: f32) -> f32 {
     let along = -0.507 * dx + 0.862 * dz;
     let bridge = (2.3 - across.abs()).clamp(0., 1.)
         * ((7.3 - (along + 17.).abs()) / 2.).clamp(0., 1.);
-    ground + (-5.38 - ground) * bridge
+    let ground = ground + (-5.38 - ground) * bridge;
+    // Railway Place. The height field cannot resolve the two nearly level
+    // platforms and the ballast below their edges. Local X runs along track.
+    if (x - 417.15).abs() > 165. || (z - 664.41).abs() > 160. { return ground; }
+    let (dx, dz) = (x - 417.151, z - 664.41);
+    let along = 0.74317 * dx - 0.669102 * dz;
+    let across = 0.669102 * dx + 0.74317 * dz;
+    let yard = ((150. - (along - 5.).abs()) / 19.).clamp(0., 1.)
+        * ((54. - (across + 2.).abs()) / 18.).clamp(0., 1.);
+    // Both platform edges curve west at the Melbourne end.
+    let bend = (-along - 62.).max(0.);
+    let centre = 1.06 - 0.00105 * bend * bend;
+    let track = ((8.65 - (across - centre).abs()) / 1.8).clamp(0., 1.)
+        * ((125. - along.abs()) / 15.).clamp(0., 1.);
+    ground + yard * (12.9 - 0.9 * track - ground)
 }
 
 #[derive(Clone, Copy)]
 struct Wall {
     x: f32, z: f32, dx: f32, dz: f32, inv_len2: f32, radius: f32, water: bool,
+    bottom: f32, top: f32,
+}
+
+// An elevated path is a strip, with a linear grade along its centre line.
+// The same x/z may have ground and a separate walkable surface overhead.
+struct Walkway {
+    x: f32, z: f32, dx: f32, dz: f32, len: f32, half_width: f32, y: f32, rise: f32,
+}
+
+impl Walkway {
+    fn surface(&self, x: f32, z: f32) -> Option<f32> {
+        let (u, v) = (x - self.x, z - self.z);
+        let along = u * self.dx + v * self.dz;
+        if along < 0. || along > self.len || (u*self.dz - v*self.dx).abs() > self.half_width {
+            return None;
+        }
+        Some(self.y + self.rise * along / self.len)
+    }
 }
 
 struct World {
-    cells: Vec<Vec<Wall>>,
-    x: f32, z: f32, vx: f32, vz: f32,
+    cells: Vec<Vec<Wall>>, paths: Vec<Walkway>,
+    x: f32, y: f32, z: f32, vx: f32, vz: f32,
 }
 
 fn cell(x: f32, z: f32) -> (usize, usize) {
@@ -58,12 +90,16 @@ fn cell(x: f32, z: f32) -> (usize, usize) {
 
 impl World {
     fn new() -> Self {
-        Self { cells: vec![vec![]; COLUMNS * ROWS], x: 0., z: 0., vx: 0., vz: 0. }
+        Self { cells: vec![vec![]; COLUMNS * ROWS], paths: vec![], x: 0., y: 0., z: 0., vx: 0., vz: 0. }
     }
 
     fn add(&mut self, x: f32, z: f32, u: f32, v: f32, radius: f32, water: bool) {
+        self.add_wall(x,z,u,v,radius,water,f32::NEG_INFINITY,f32::INFINITY);
+    }
+
+    fn add_wall(&mut self, x: f32, z: f32, u: f32, v: f32, radius: f32, water: bool, bottom: f32, top: f32) {
         let (dx, dz) = (u-x, v-z);
-        let w = Wall { x, z, dx, dz, inv_len2: 1./(dx*dx+dz*dz).max(1e-8), radius: radius + RADIUS, water };
+        let w = Wall { x, z, dx, dz, inv_len2: 1./(dx*dx+dz*dz).max(1e-8), radius: radius + RADIUS, water, bottom, top };
         let (lo, top) = cell(x.min(u) - w.radius, z.min(v) - w.radius);
         let (hi, bottom) = cell(x.max(u) + w.radius, z.max(v) + w.radius);
         for j in top..=bottom {
@@ -96,7 +132,7 @@ impl World {
         for _ in 0..3 {
             let (i, j) = cell(x, z);
             for wall in &self.cells[j*COLUMNS+i] {
-                if swim && wall.water { continue; }
+                if (swim && wall.water) || self.y < wall.bottom || self.y > wall.top { continue; }
                 let t = (((x-wall.x)*wall.dx + (z-wall.z)*wall.dz)*wall.inv_len2).clamp(0., 1.);
                 let (nx, nz) = (x-wall.x-t*wall.dx, z-wall.z-t*wall.dz);
                 let sq = nx*nx + nz*nz;
@@ -107,9 +143,22 @@ impl World {
                 }
             }
         }
-        let rise = elevation(x,z) - elevation(self.x,self.z);
-        if rise.abs() <= 0.20 && rise <= (x-self.x).hypot(z-self.z)*0.7813 + 0.0001 {
+        let mut y = elevation(x,z);
+        let mut on_path = false;
+        for path in &self.paths {
+            if let Some(h) = path.surface(x,z) {
+                // A walkway join may have a small lip irrespective of speed.
+                // Keep the normal slope test on the surrounding terrain.
+                if h >= y && (h-self.y).abs() <= 0.12 {
+                    y = h;
+                    on_path = true;
+                }
+            }
+        }
+        let rise = y - self.y;
+        if on_path || (rise.abs() <= 0.20 && rise <= (x-self.x).hypot(z-self.z)*0.7813 + 0.0001) {
             self.x = x;
+            self.y = y;
             self.z = z;
         }
     }
@@ -125,9 +174,37 @@ pub extern "C" fn wall(x: f32, z: f32, u: f32, v: f32, r: f32, water: bool) {
 }
 
 #[no_mangle]
-pub extern "C" fn warp(x: f32, z: f32) {
-    WORLD.with_borrow_mut(|w| { w.x = x; w.z = z; w.vx = 0.; w.vz = 0.; });
+pub extern "C" fn level_wall(x: f32, z: f32, u: f32, v: f32, r: f32, bottom: f32, top: f32) {
+    WORLD.with_borrow_mut(|w| w.add_wall(x,z,u,v,r,false,bottom,top));
 }
+
+#[no_mangle]
+pub extern "C" fn walkway(x: f32, z: f32, u: f32, v: f32, y: f32, end: f32, width: f32) {
+    let len = (u-x).hypot(v-z);
+    if len <= 0. || (end-y).abs() > len * 0.7813 { return; }
+    WORLD.with_borrow_mut(|w| w.paths.push(Walkway {
+        x, z, dx: (u-x)/len, dz: (v-z)/len, len, half_width: width/2., y, rise: end-y,
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn warp(x: f32, z: f32) {
+    WORLD.with_borrow_mut(|w| { w.x = x; w.y = elevation(x,z); w.z = z; w.vx = 0.; w.vz = 0.; });
+}
+
+// A lift may discharge onto a deck above the normal ground-level arrival.
+// Resolve the floor from the registered geometry, never an arbitrary height.
+#[no_mangle]
+pub extern "C" fn upper_landing() {
+    WORLD.with_borrow_mut(|w| {
+        for path in &w.paths {
+            if let Some(h) = path.surface(w.x,w.z) { w.y = w.y.max(h); }
+        }
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn floor_height() -> f32 { WORLD.with_borrow(|w| w.y) }
 
 #[no_mangle]
 pub extern "C" fn tick(dx: f32, dz: f32, pace: usize, swim: bool, wet: bool, scale: f32) {
@@ -147,11 +224,33 @@ mod tests {
     fn slide_along_wall_without_crossing_cell_edge() {
         let mut w = World::new();
         w.x = -19.;
+        w.y = elevation(w.x,w.z);
         w.add(-16., -16., -16., 36., 0., false);
         for _ in 0..120 { w.step(1., 1., 2, false, false, 3.); }
         assert!((w.x + 16.32).abs() < 0.001 && w.z > 22.);
         for _ in 0..60 { w.step(-1., 0., 1, false, false, 3.); }
         assert!(w.x < -17.);
+    }
+
+    #[test]
+    fn sprint_up_and_under_a_guarded_deck() {
+        // A ramp, an elevated handrail and a platform barrier occupy the
+        // same strip of level ground. Each rail must block only its own floor.
+        let y = elevation(401.,642.);
+        walkway(402.,642.,412.,642.,y,y+5.,2.);
+        walkway(412.,642.,422.,642.,y+5.,y+5.,2.);
+        level_wall(416.,641.,416.,643.,0.,y-1.,y+1.);
+        level_wall(421.,641.,421.,643.,0.,y+4.,y+6.);
+        let run = |dir| for _ in 0..100 { tick(dir,0.,2,false,false,3.); };
+        warp(401.,642.);
+        run(1.);
+        assert!((east()-420.68).abs() < 0.001 && floor_height() == y+5.);
+        warp(419.,642.);
+        run(-1.);
+        assert!((east()-416.32).abs() < 0.001 && floor_height() == y);
+        upper_landing();
+        run(-1.);
+        assert!(east() < 402. && (floor_height()-elevation(east(),south())).abs() < 0.001);
     }
 
     #[test]

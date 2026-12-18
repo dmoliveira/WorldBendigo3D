@@ -85,7 +85,7 @@ async function main() {
     game.atDoor=Math.hypot(u+21,v)<1.8 && Math.abs(v)<1.21
     door.update(step,u,v)
     game.wet=game.swim && lake.wet(p.x,p.z)
-    const target=game.wet?lake.level+.22:physics.elevation(p.x,p.z)+1.67
+    const target=game.wet?lake.level+.22:physics.floor_height()+1.67
     p.y+=(target-p.y)*(Math.abs(p.y-target)>.25?.1:.48)
     const travelled=Math.hypot(p.x-oldX,p.z-oldZ)
     if(!game.wet) game.walked+=travelled
