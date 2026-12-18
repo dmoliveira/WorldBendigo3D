@@ -8,23 +8,34 @@ export function project([lon,lat]) {
 export function coordinates(x,z) {
   return {lon:144.278283493+x/89295,lat:-36.75960689-z/110979}
 }
+export function mapLink(id,{lon,lat}) {
+  const type={n:'node',w:'way',r:'relation'}[id[0]]
+  if(type) return `https://www.openstreetmap.org/${type}/${id.slice(1).split('_')[0]}`
+  const y=lat.toFixed(6),x=lon.toFixed(6)
+  return `https://www.openstreetmap.org/?mlat=${y}&mlon=${x}#map=19/${y}/${x}`
+}
 export function localData(data,infill) {
-  const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),walls:new Map(),lake:null}
+  const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),walls:new Map(),lake:null,
+    ponds:[],creeks:[],railway:new Map()}
   for (const {id,geometry:g,properties:p} of data.features) {
     const coords=g.coordinates
     if (g.type==='Polygon') {
       const points=coords[0].map(project)
       if (id==='r7324151_0') result.lake=coords.map(ring=>ring.map(project))
+      else if(p.natural==='water') result.ponds.push(points)
       if(p.building) result.buildings.push({id,p,points,estimate:infill?.heights[id]})
       else if(['park','pitch','garden'].includes(p.leisure)) result.parks.push(points)
     } else if (g.type==='LineString') {
       if(p.railway==='tram') result.rails.set(id,coords.map(project))
+      if(p.railway==='rail') result.railway.set(id,coords.map(project))
+      if(!p.tunnel && ['stream','canal'].includes(p.waterway)) result.creeks.push({p,points:coords.map(project)})
       if(p.barrier==='wall') result.walls.set(id,coords.map(project))
       if(p.highway) result.roads.push({p,points:coords.map(project)})
     } else if(g.type==='Point' && p.natural==='tree') result.trees.push(project(coords))
   }
+  const fitted=new Set(infill?.fitted)
   for(const [id,building,estimate,ring] of infill?.buildings || []) {
-    result.buildings.push({id,p:{building},points:[...ring,ring[0]],estimate})
+    result.buildings.push({id,p:{building},points:[...ring,ring[0]],estimate,fitted:fitted.has(id)})
   }
   return result
 }

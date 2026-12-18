@@ -56,26 +56,43 @@ await browserSession(async page=>{
   }
   console.log(`${sites.length} map destinations: source, heading, prompt and spawn clearance passed`)
 
-  // Follow the actual entrance axes across the bridge and both flights, then
-  // back out again. Sample the game walls, railings and terrain at full speed.
+  // Select the adjacent outline via the canvas, not its list entry.
+  await page.setViewportSize({width:1080,height:730})
+  await page.click('#map')
+  await page.click('#buildings')
+  await page.click('[data-example="study:H0119"]')
+  const canvas=await page.locator('#overview').boundingBox()
+  await page.mouse.click(canvas.x+canvas.width*(.5-24.05/185),canvas.y+canvas.height/2-canvas.width*12.05/185)
+  assert.match(await page.locator('#building-info').innerText(),/study:H1334/)
+  await page.click('#building-info button')
+  await page.click('#travel')
+  await page.locator('#interact').filter({hasText:'Engine Room'}).waitFor()
+  console.log('The Capital → neighbouring plan → Engine Room arrival passed')
+
+  // Drive the entry axes, the crossing on w1075234573 and the centre line
+  // of ms:72005. Colliders on the landing or pavilion would cut these short.
   const paths=await page.evaluate(()=>{
     const {physics:w,game}=walk
-    return [15,16].map(i=>{
-      const [x,z,u,v]=game.sites[i].spawn
+    return [
+      [game.sites[15].spawn,133],[game.sites[16].spawn,125],
+      [[168.3,-626.3,193,-630.4],75],[[414.86,-522.33,419.1,-531.15],58],
+    ].map(([[x,z,u,v],ticks])=>{
       w.warp(x,z)
       const base=w.elevation(x,z)
-      const run=(a,b,n)=>{
-        for(let j=0;j<n;j++) w.tick(a,b,2,false,false,3)
+      const run=(a,b)=>{
+        for(let j=0;j<ticks;j++) w.tick(a,b,2,false,false,3)
         for(let j=0;j<15;j++) w.tick(0,0,0,false,false,3)
       }
-      run(u-x,v-z,i===15?133:125)
+      run(u-x,v-z)
       const length=Math.hypot(w.east()-x,w.south()-z)
       const rise=w.elevation(w.east(),w.south())-base
-      run(x-u,z-v,i===15?133:125)
+      run(x-u,z-v)
       return {length,rise,back:Math.hypot(w.east()-x,w.south()-z)}
     })
   })
   assert.ok(paths[0].length>35 && paths[0].back<.5,JSON.stringify(paths[0]))
   assert.ok(paths[1].length>33 && paths[1].rise>3.5 && paths[1].back<.5,JSON.stringify(paths[1]))
-  console.log('Yi Yuan footbridge and Ulumbarra steps passable both ways')
+  assert.ok(paths[2].length>19 && paths[2].back<.5,JSON.stringify(paths[2]))
+  assert.ok(paths[3].length>14 && paths[3].back<.5,JSON.stringify(paths[3]))
+  console.log('Yi Yuan bridge and pavilion, Ulumbarra steps and landing passable both ways')
 })

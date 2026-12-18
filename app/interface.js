@@ -3,6 +3,7 @@ import { createIcons, Sun, Cloud, CloudRain, CloudFog, Moon, VolumeX, Volume2, S
 import { cartography, trail, distance, near } from './places.js'
 import { TAU, base, clamp } from './geometry.js'
 import { controls } from './input.js'
+import { buildingMap } from './building-map.js'
 import { version } from '../package.json'
 
 const icons={ Sun, Cloud, CloudRain, CloudFog, Moon, VolumeX, Volume2, Settings2, ChevronDown,
@@ -45,7 +46,7 @@ export function ui(game) {
   try {
     for(const i of JSON.parse(localStorage.getItem('bendigo:stamps')||'[]')) if(trail.includes(i)) visited.add(i)
   } catch {}
-  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1, lastTramPrompt='', mapObserver
+  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1, lastTramPrompt='', mapObserver, plans
   function toast(text) {
     el('toast').textContent=text;el('toast').hidden=false
     clearTimeout(toastTimer)
@@ -92,7 +93,7 @@ export function ui(game) {
     show(safe(title),safe(s.name),`
       <div class="filigree"><img src="${base}compass.svg" alt=""></div>
       <p>${safe(text)}</p>
-      ${discover?'':`<a class="source-map" href="https://www.openstreetmap.org/${safe(s.osm)}" target="_blank" rel="noopener">
+      ${discover?'':`<a class="source-map" href="${safe(s.osm)}" target="_blank" rel="noopener">
         ${icon('map-pin')} ${s.id.startsWith('study:')?'Approx. ':''}${Math.abs(s.lat).toFixed(5)}° S, ${s.lon.toFixed(5)}° E · OpenStreetMap ↗</a>`}
       ${discover && visited.has(i)?`<div class="stamps" role="img" aria-label="${visited.size} of 8 notes collected">
         ${trail.map(j=>`<b class="${visited.has(j)?'collected':''}"></b>`).join('')}
@@ -130,12 +131,14 @@ export function ui(game) {
         <canvas id="overview" aria-label="Map of Bendigo, north up. Drag to pan or select a place in the list."></canvas>
         <div class="map-tools">
           <button id="nearby">Around me</button><button id="extent">All sites</button>
+          <button id="buildings" aria-pressed="false">Buildings</button>
           <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
         </div>
       </div>
-      <section><input type="search" id="find" placeholder="Find a landmark…" aria-label="Find a landmark">
-      <div id="places" class="list"></div></section></div>
-      <small>Drag to pan. Select a pin to travel or set a compass marker. Numbers mark the heritage trail, red dots mark tram stops.<br>
+      <section id="destinations"><input type="search" id="find" placeholder="Find a landmark…" aria-label="Find a landmark">
+      <div id="places" class="list"></div></section>
+      <section id="sources" hidden></section></div>
+      <small><span id="map-help">Drag to pan. Select a pin to travel or set a compass marker. Numbers mark the heritage trail, red dots mark tram stops.</span><br>
        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
        Vicmap & Victorian Heritage Register © State of Victoria · Microsoft · <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Sources</a> ·
        <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
@@ -144,21 +147,36 @@ export function ui(game) {
     el('find').oninput=e=>list(ordered.filter(s=>s.name.toLowerCase().includes(e.target.value.toLowerCase())))
     const canvas=el('overview')
     const center=[p.x,p.z]
-    let range=760,drag=null
+    let range=760,drag=null,layer=null
     const draw=()=>{
       const rect=canvas.getBoundingClientRect()
       if(!rect.width || !rect.height) return
       canvas.width=Math.round(rect.width*2);canvas.height=Math.round(rect.height*2)
-      paint(canvas,p,range,center,visited,goal,game.tram?.position)
+      paint(canvas,p,range,center,visited,goal,game.tram?.position,layer)
     }
     function zoom(factor) {
       range=clamp(range*factor,140,6200)
       draw()
     }
     el('nearby').onclick=()=>{center[0]=p.x;center[1]=p.z;range=420;draw()}
+    const hint=el('map-help'),normal=hint.textContent
+    el('buildings').onclick=()=>{
+      if(layer) layer=null
+      else {
+        plans??=buildingMap(data.buildings,sites)
+        layer=plans.mount(el('sources'),(x,z)=>{center[0]=x;center[1]=z;range=185;draw()},note)
+      }
+      el('buildings').setAttribute('aria-pressed',String(!!layer))
+      el('destinations').hidden=!!layer
+      el('sources').hidden=!layer
+      el('extent').textContent=layer?'Full map':'All sites'
+      hint.textContent=layer?'Outlines and heights are approximate. The three View Street plans use heritage site boundaries. Choose Buildings again to return to places.':normal
+      canvas.setAttribute('aria-label',layer?'Building sources. Drag to pan or select a coloured outline.':'Map of Bendigo, north up. Drag to pan or select a place in the list.')
+      draw()
+    }
     el('extent').onclick=()=>{
-      center[0]=250;center[1]=-630
-      range=Math.max(2440,3670*canvas.width/canvas.height)
+      center[0]=layer?460:250;center[1]=layer?-900:-630
+      range=layer?Math.max(3140,3900*canvas.width/canvas.height):Math.max(2440,3670*canvas.width/canvas.height)
       draw()
     }
     el('plus').onclick=()=>zoom(.65)
@@ -183,6 +201,7 @@ export function ui(game) {
       if(!drag.moved) {
         const x=center[0]+(e.offsetX-canvas.clientWidth/2)*drag.scale
         const z=center[1]+(e.offsetY-canvas.clientHeight/2)*drag.scale
+        if(layer) {layer.pick(x,z);drag=null;draw();return}
         const gap=s=>Math.hypot(s.x-x,s.z-z)
         const closest=sites.reduce((a,b)=>gap(a)<gap(b)?a:b)
         if(gap(closest)<drag.scale*15) note(closest.i)

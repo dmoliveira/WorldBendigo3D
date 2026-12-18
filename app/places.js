@@ -1,5 +1,5 @@
 import { base } from './geometry.js'
-import { contains, coordinates } from './city.js'
+import { contains, coordinates, mapLink } from './city.js'
 import { notes } from './notes.js'
 
 // Site indices follow the recorded handoff order. Some graph anchors were
@@ -51,9 +51,7 @@ export async function places(data) {
       z=b+Math.sin(k*2.4)*k*.4
     }
     const tramNote='This stop is part of the six-stop heritage ride. Stand near the rails, call the tram and board when the doors open. You can step off at any point.'
-    const type={n:'node',w:'way',r:'relation'}[id[0]]
-    const osm=type?`${type}/${id.slice(1).split('_')[0]}`:`?mlat=${p.lat.toFixed(6)}&mlon=${p.lon.toFixed(6)}#map=19/${p.lat.toFixed(6)}/${p.lon.toFixed(6)}`
-    return {id,i,...p,tram,osm,spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || p.district || (tram?'Heritage tram':'Bendigo'),
+    return {id,i,...p,tram,osm:mapLink(id,p),spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || p.district || (tram?'Heritage tram':'Bendigo'),
       note:stories[i]?.[1] || notes[i] || (tram ? tramNote : '')}
   })
 }
@@ -73,24 +71,45 @@ export function cartography(data,sites) {
   c.fillRect(0,0,sheet.width,sheet.height)
   c.scale(scale,scale)
   c.translate(1440,2800)
-  function path(line) {
-    c.beginPath()
-    for(const [x,z] of line) c.lineTo(x,z)
+  // Cache the minimap as a single image. Reuse the vector paths at street
+  // zoom so crossings and narrow lanes stay sharp beside selected buildings.
+  function path(lines) {
+    const ink=new Path2D()
+    for(const line of lines) {
+      ink.moveTo(...line[0])
+      for(let j=1;j<line.length;j++) ink.lineTo(...line[j])
+    }
+    return ink
   }
-  for(const [polys,fill] of [[data.parks,'#8eab7b'],[data.lake,'#75a5aa'],[data.buildings.map(b=>b.points),'#beaa8d']]) {
-    c.fillStyle=fill
-    for(const line of polys) {path(line);c.fill()}
+  const parks=path(data.parks),water=path([data.lake[0],...data.ponds]),islands=path(data.lake.slice(1))
+  const creeks=path(data.creeks.map(c=>c.points)),tramline=path(data.rails.values()),railway=path(data.railway.values())
+  const outlines=path(data.buildings.map(b=>b.points))
+  const roads=new Map()
+  for(const {p,points} of data.roads) {
+    if(['proposed','construction','corridor'].includes(p.highway)) continue
+    const width=['footway','cycleway','steps','path','living_street'].includes(p.highway)?2.2:
+      ({service:4,pedestrian:6,trunk:10.5,primary:11,secondary:9})[p.highway]||7
+    if(!roads.has(width)) roads.set(width,[])
+    roads.get(width).push(points)
   }
-  c.lineCap='round'
-  for(const edge of [true,false]) for(const {p,points} of data.roads) {
-    const wide=['trunk','primary','secondary'].includes(p.highway)
-    const thin=['path','footway','steps','cycleway'].includes(p.highway)
-    c.lineWidth=(wide?11:thin?2.8:6)+(edge?1.9:0)
-    c.strokeStyle=edge?'#ac9978':thin?'#eee3c7':'#fff7e2'
-    path(points);c.stroke()
+  for(const [width,lines] of roads) roads.set(width,path(lines))
+  function basemap(ctx,showOutlines) {
+    ctx.lineCap='round';ctx.lineJoin='round'
+    ctx.fillStyle='#8eab7b';ctx.fill(parks)
+    ctx.fillStyle=ctx.strokeStyle='#75a5aa';ctx.fill(water)
+    ctx.lineWidth=4;ctx.stroke(creeks)
+    ctx.fillStyle='#8eab7b';ctx.fill(islands)
+    if(showOutlines) {ctx.fillStyle='#beaa8d';ctx.fill(outlines)}
+    for(const edge of [true,false]) for(const [width,lines] of roads) {
+      ctx.lineWidth=width+(edge?1.3:0)
+      ctx.strokeStyle=edge?'#ac9978':width<3?'#eee3c7':'#fff7e2'
+      ctx.stroke(lines)
+    }
+    ctx.lineWidth=2.1;ctx.strokeStyle='#635b50';ctx.stroke(railway)
+    ctx.setLineDash([3,3]);ctx.lineWidth=1.2;ctx.strokeStyle='#fff7e2';ctx.stroke(railway)
+    ctx.setLineDash([4,3]);ctx.lineWidth=1.7;ctx.strokeStyle='#925e43';ctx.stroke(tramline)
   }
-  c.setLineDash([4,3]);c.lineWidth=1.9;c.strokeStyle='#925e43'
-  for(const line of data.rails.values()){path(line);c.stroke()}
+  basemap(c,true)
   const labels=[]
   for(const {points,p} of data.roads) {
     if(!p.name || !['primary','secondary','tertiary','trunk','residential','unclassified','pedestrian'].includes(p.highway)) continue
@@ -103,13 +122,19 @@ export function cartography(data,sites) {
     }
   }
   labels.sort((a,b)=>b.length-a.length)
-  function paint(canvas,p,range,center,visited,goal,tram) {
+  function paint(canvas,p,range,center,visited,goal,tram,layer) {
     const ctx=canvas.getContext('2d'),{width:w,height:h}=canvas,zoom=w/range
     const [cx,cz]=center
     const pt=(x,z)=>[(x-cx)*zoom+w/2,(z-cz)*zoom+h/2]
     ctx.fillStyle='#e6d5b4';ctx.fillRect(0,0,w,h)
-    ctx.drawImage(sheet,...pt(-1440,-2800),extent*zoom,extent*zoom)
     const big=canvas.id!=='mini'
+    if(big && zoom>scale) {
+      ctx.save()
+      ctx.translate(...pt(0,0));ctx.scale(zoom,zoom)
+      basemap(ctx,!layer)
+      ctx.restore()
+    } else ctx.drawImage(sheet,...pt(-1440,-2800),extent*zoom,extent*zoom)
+    layer?.draw(ctx,center,zoom)
     if(big) {
       const drawn=[],names=new Set()
       ctx.font='650 22px Sans';ctx.textAlign='center';ctx.textBaseline='middle'
@@ -119,13 +144,13 @@ export function cartography(data,sites) {
         if(x<44 || x>w-44 || y<32 || y>h-32 || names.has(l.name)) continue
         const width=ctx.measureText(l.name).width
         if(l.length*zoom<width*.42 || drawn.some(([u,v])=>Math.hypot(u-x,v-y)<width+18)) continue
-        if(sites.some(s=>Math.hypot(s.x-l.x,s.z-l.z)*zoom<width*.55+16)) continue
+        if(!layer && sites.some(s=>Math.hypot(s.x-l.x,s.z-l.z)*zoom<width*.55+16)) continue
         ctx.save();ctx.translate(x,y);ctx.rotate(l.angle)
         ctx.strokeText(l.name,0,0);ctx.fillText(l.name,0,0);ctx.restore()
         drawn.push([x,y]);names.add(l.name)
       }
     }
-    const order=big?[...sites.map(s=>s.i).filter(i=>!trail.includes(i)),...trail]:trail
+    const order=layer?[]:big?[...sites.map(s=>s.i).filter(i=>!trail.includes(i)),...trail]:trail
     for(const i of order) {
       const s=sites[i],number=trail.indexOf(i)+1
       const [x,y]=pt(s.x,s.z),r=big?(number?19:10):10
