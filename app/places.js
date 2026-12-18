@@ -30,6 +30,7 @@ const poses = {
   38:[-750,631],40:[950,-601],41:[1011,-1186],42:[953,-1532],43:[1154,-2099],
   44:[-227.7,-248,-207.6,-267.4,5.3], 45:[-238.7,-259.7,-213.8,-284.3,4.2],
   46:[389.01,703.4,414.1,655.05,3.2],
+  47:[337.4,648.8,332.81,630.81,5.33],
 }
 
 export async function places(data) {
@@ -42,6 +43,9 @@ export async function places(data) {
     file[id]={name,x,z,...coordinates(x,z),district:'View Street'}
   }
   file[data.station.id]={...data.station,name:'Bendigo Railway Station',district:'Railway Place'}
+  const {id,p,points:[a,,c]}=data.buildings.find(b=>b.id==='w563005828')
+  const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2
+  file[id]={name:p.name,x,z,...coordinates(x,z),district:'Railway Place'}
   return Object.entries(file).map(([id,p],i)=>{
     const tram=i>=38 && i<=43
     const [a,b,tx=p.x,tz=p.z,aim=tram?1.8:4]=poses[i] || [p.view[0],p.view[2]]

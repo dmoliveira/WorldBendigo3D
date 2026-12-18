@@ -40,6 +40,12 @@ await browserSession(async (page,capture)=>{
     const ramps=[[47,17],[49.9,17.1],[85.6,23.1],[106.4,24],[108.5,23.8],[108.4,22.3],
       [78,14.78],[78,0],[78,-13.05],[124.1,-13],[124.2,-10.7],[83.5,-10.6],[81,-10.6]]
     const lattice=[[8,-34],[7.98,-22.98],[8,-11.84],[8.1,0],[8.23,18.52],[8.23,30]]
+    // Use the actual ticket corridor, road crossings and Discovery forecourt
+    // footways. An invented straight line could miss an obstructed crossing.
+    const way=id=>game.data.roads.find(r=>r.id===id).points.map(([a,b])=>[(a-x)*c+(b-z)*s,-(a-x)*s+(b-z)*c])
+    const forecourt=[[-33.1,-8.9],...way('w1200707898').reverse(),way('w1127367150')[0],
+      ...way('w1020218517').reverse(),...way('w1020218515').reverse(),way('w1299034451')[1],
+      ...way('w1299034450').slice(0,2)]
     function follow(via) {
       w.warp(...point(via[0]))
       let peak=0,length=0
@@ -61,11 +67,12 @@ await browserSession(async (page,capture)=>{
     }
     const runs=[steps,steps.toReversed(),ramps,ramps.toReversed(),lattice,lattice.toReversed(),
       [[34,10.25],[90,10.25]],[[91,-8.5],[39,-8.5]],[[4.24,32],[4.24,10.2]]].map(follow)
+    const street=[forecourt,forecourt.toReversed()].map(follow)
     const lookout=follow(steps.slice(0,6))
     game.p.y=w.floor_height()+1.67
     game.p.yaw=Math.atan2(-c,s)
     game.p.pitch=-.18
-    return {edge,runs,lookout}
+    return {edge,runs,lookout,street}
   })
   const {edge,runs,lookout}=results
   assert.ok(edge[1]>8.5 && edge[1]<9,`Missed platform edge: ${edge}`)
@@ -75,6 +82,8 @@ await browserSession(async (page,capture)=>{
     assert.ok(i<6?r.peak>18:r.peak<13,`Unexpected level ${r.peak}`)
   }
   assert.ok(lookout.finish[2]>18)
+  for(const route of results.street) assert.ok(route.finish && route.length>80,JSON.stringify(route))
+  console.log('Platform 1 ↔ ticket hall ↔ Railway Place ↔ Discovery forecourt passed')
   await capture('station-bridge')
   console.log('Railway Station: platform edge, stairs, switchback ramps, lattice bridge and ground-level passages passed',runs.map(r=>Math.round(r.length)))
 

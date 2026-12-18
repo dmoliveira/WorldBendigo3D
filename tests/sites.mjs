@@ -10,13 +10,14 @@ await browserSession(async page=>{
   await page.setViewportSize({width:760,height:500})
   assert.equal(await page.evaluate(()=>walk.game.data.buildings.length),data.buildings.length)
   const sites=await page.evaluate(()=>walk.game.sites)
-  assert.deepEqual(sites.map(s=>s.id),[...original,'study:H1334','study:H0793','n2345142628'])
+  assert.deepEqual(sites.map(s=>s.id),[...original,'study:H1334','study:H0793','n2345142628','w563005828'])
   for(const s of sites) {
     const [x,z]=project([s.lon,s.lat])
     assert.ok(Math.hypot(x-s.x,z-s.z)<.02,`${s.name} pin moved away from its coordinates`)
-    if(s.id.startsWith('study:')) {
+    if(s.id.startsWith('study:') || s.id==='w563005828') {
       assert.ok(contains(data.buildings.find(b=>b.id===s.id).points,x,z),`${s.name} pin outside plan`)
     }
+    if(s.id==='n2345142628') assert.ok(contains(data.platforms.get('w222236253'),...s.spawn),'Station arrival off Platform 2')
     // This also catches spawns deep inside an outline where there is no
     // collision response. Town Hall has an open porch inside its OSM roof.
     const inside=data.buildings.filter(b=>b.p.building!=='roof' && contains(b.points,...s.spawn))

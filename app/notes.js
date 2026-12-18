@@ -34,4 +34,5 @@ export const notes = {
   44: 'The two wide arched doorways once opened onto View Street for the fire brigade. The building between Dudley House and The Capital now houses the Engine Room theatre.',
   45: 'Look across the lawn to the small portico and the three arched windows above it. Walk downhill past the former fire station to reach The Capital.',
   46: 'Walk along Platform 2 past the lattice bridge. At the newer crossing, completed in 2019, take the lift, stairs or ramp to Platform 1. Look for the ticket office to reach Railway Place.',
+  47: 'The two gables belonged to the railway goods shed. Discovery opened here in October 1995. Look for the round windows above the arches at the Marketplace end, then follow the crossings to the station ticket office beside bus bay 4.',
 }
