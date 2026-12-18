@@ -23,6 +23,18 @@ For a walk up View Street, press **M**, search for **The Capital Theatre** and c
 
 ![The Capital’s six columns and the red doors of the former Bendigo Fire Station on View Street](docs/assets/view-street.webp)
 
+## 🚉 Railway Place
+
+Search **Bendigo Railway Station** on the map and choose **Travel here**. From Platform 2, walk past the lattice bridge to the steel footbridge. Climb the stairs, follow the switchback ramp or press **E** by the lift. Cross to Platform 1 and follow the signs through the ticket office to the bus bays.
+
+![Platform 2 looking past the lattice bridge towards the newer crossing at Bendigo Station](docs/assets/station.webp)
+
+From bay 4, follow the crossings across Railway Place. Look for the two brick gables of the **Discovery Science & Technology Centre**. Its entrance faces Bendigo Marketplace.
+
+| View from the footbridge | Former railway goods shed |
+| --- | --- |
+| ![Looking along both platforms from the newer footbridge](docs/assets/station-bridge.webp) | ![Arched doors at the Marketplace end of the Discovery Centre](docs/assets/discovery.webp) |
+
 ## 🗺️ Compare the city with the map
 
 Open **M → Buildings**. Choose a source to zoom to an example, then select any coloured outline to see its source ID, approximate area and available height data. Follow the OpenStreetMap link to compare it with the real location. For landmarks, select **View place → Travel here**.
@@ -50,12 +62,12 @@ The walk covers **[8,213 footprints](docs/assets/coverage.webp)**: 2,507 from Op
 | Walk / run / sprint | **WASD** / hold **Shift** / hold **Space** |
 | Look around | Drag or use **← ↑ ↓ →** |
 | Capture / release mouse | Double-click / **Esc** |
-| Read a note, use the Town Hall doors or ride | **E** |
+| Read a note, use the Town Hall doors, take a lift or ride the tram | **E** |
 | Map / journal | **M** / **J** |
 | Time & weather / mute | **T** / **V** |
 | Settings / fullscreen / return to fountain | **H** / **F** / **R** |
 
-On a phone, use the left stick to move, swipe the scene to look, and tap **Walk** to change pace. Tap the map to visit any of 46 places. Sound starts with your first interaction. Adjust the volume in settings.
+On a phone, use the left stick to move, swipe the scene to look, and tap **Walk** to change pace. Tap the map to visit any of 48 places. Sound starts with your first interaction. Adjust the volume in settings.
 
 With a standard gamepad, use the left stick to move, the right stick to look, the left and right triggers to run and sprint, and the bottom face button to interact.
 

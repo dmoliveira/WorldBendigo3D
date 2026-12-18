@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.6.0 · Railway Place
+
+- Added **Bendigo Railway Station** and the **Discovery Science & Technology Centre** to the map, bringing the walk to **48 places**. Select either station building in **Map → Buildings** to travel to Platform 2.
+- Walk both platforms, cross the covered lattice bridge and use the newer footbridge by stairs, ramps or lift. Press **E** or tap the prompt at a lift door to change levels. You can also pass beneath the bridges.
+- Follow the ticket hall through to Railway Place. Zoom in for all 11 bus bays and follow the pedestrian crossings to the former goods shed. The coaches are scenery.
+- Replaced generic buildings on existing OpenStreetMap plans. The 8,213-outline map now shows the platforms and crossings. The station yard follows active rail lines; heights, façades, furnishings and landscaping are estimates.
+
 ## 0.5.0 · View Street
 
 - Walk past the gallery, The Capital’s six-column portico, the old fire station and Dudley House. The last two are new map destinations, bringing the total to 46.

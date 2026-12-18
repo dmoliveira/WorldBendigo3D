@@ -89,13 +89,16 @@ await browserSession(async (page,capture)=>{
 
   // Walk from one lift to the other across the deck with the normal camera
   // and input loop. Returning to ground must face out onto the other platform.
+  if(!mobile) await page.setViewportSize({width:850,height:520})
   await page.evaluate(()=>{
     const {physics:w,game}=walk,{x,z}=game.data.station
     const c=Math.cos(-.733),s=Math.sin(-.733)
     w.warp(x+72.5*c-13.17*s,z+72.5*s+13.17*c)
     game.p.y=w.floor_height()+1.67
   })
-  const prompt=text=>page.locator('#interact').filter({hasText:text}).waitFor()
+  // The fixed-step loop caps catch-up at 150 ms per frame. This 25 m walk
+  // needs at least 52 frames, even on software WebGL under load.
+  const prompt=text=>page.locator('#interact').filter({hasText:text}).waitFor({timeout:75000})
   await prompt('Take lift to footbridge')
   await press('#interact')
   await prompt('Take lift to Platform 2')
