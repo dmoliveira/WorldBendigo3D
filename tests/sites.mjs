@@ -10,7 +10,7 @@ await browserSession(async page=>{
   await page.setViewportSize({width:760,height:500})
   assert.equal(await page.evaluate(()=>walk.game.data.buildings.length),data.buildings.length)
   const sites=await page.evaluate(()=>walk.game.sites)
-  assert.deepEqual(sites.map(s=>s.id),[...original,'study:H1334','study:H0793'])
+  assert.deepEqual(sites.map(s=>s.id),[...original,'study:H1334','study:H0793','n2345142628'])
   for(const s of sites) {
     const [x,z]=project([s.lon,s.lat])
     assert.ok(Math.hypot(x-s.x,z-s.z)<.02,`${s.name} pin moved away from its coordinates`)

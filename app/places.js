@@ -29,18 +29,19 @@ const poses = {
   32:[-558,635,-585,614,3.6], 39:[40,-27],
   38:[-750,631],40:[950,-601],41:[1011,-1186],42:[953,-1532],43:[1154,-2099],
   44:[-227.7,-248,-207.6,-267.4,5.3], 45:[-238.7,-259.7,-213.8,-284.3,4.2],
+  46:[389.01,703.4,414.1,655.05,3.2],
 }
 
 export async function places(data) {
   const file=await (await fetch(base+'atlas/data/sites.json')).json()
-  // Add the two new destinations after the handoff so stored trail and tram
-  // indices remain stable. Place the pins at the centres of the study plans.
+  // Append to the handoff so stored trail and tram indices remain stable.
   for(const [id,name] of [['study:H1334','Former Bendigo Fire Station · The Engine Room'],
       ['study:H0793','Dudley House']]) {
     const {points:[a,,c]}=data.buildings.find(b=>b.id===id)
     const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2
     file[id]={name,x,z,...coordinates(x,z),district:'View Street'}
   }
+  file[data.station.id]={...data.station,name:'Bendigo Railway Station',district:'Railway Place'}
   return Object.entries(file).map(([id,p],i)=>{
     const tram=i>=38 && i<=43
     const [a,b,tx=p.x,tz=p.z,aim=tram?1.8:4]=poses[i] || [p.view[0],p.view[2]]
@@ -83,11 +84,14 @@ export function cartography(data,sites) {
   }
   const parks=path(data.parks),water=path([data.lake[0],...data.ponds]),islands=path(data.lake.slice(1))
   const creeks=path(data.creeks.map(c=>c.points)),tramline=path(data.rails.values()),railway=path(data.railway.values())
+  const platforms=path(data.platforms.values())
+  const overpasses=path(data.roads.filter(r=>['w203693199','w1047596409','w1047596406','w1047596408',
+    'w203693016','w225234514','w1127367148','w1116484614','w1200707898'].includes(r.id)).map(r=>r.points))
   const outlines=path(data.buildings.map(b=>b.points))
   const roads=new Map()
   for(const {p,points} of data.roads) {
     if(['proposed','construction','corridor'].includes(p.highway)) continue
-    const width=['footway','cycleway','steps','path','living_street'].includes(p.highway)?2.2:
+    const width=p.name==='Railway Place'?7:['footway','cycleway','steps','path','living_street'].includes(p.highway)?2.2:
       ({service:4,pedestrian:6,trunk:10.5,primary:11,secondary:9})[p.highway]||7
     if(!roads.has(width)) roads.set(width,[])
     roads.get(width).push(points)
@@ -105,14 +109,18 @@ export function cartography(data,sites) {
       ctx.strokeStyle=edge?'#ac9978':width<3?'#eee3c7':'#fff7e2'
       ctx.stroke(lines)
     }
+    ctx.fillStyle='#998976';ctx.fill(platforms)
     ctx.lineWidth=2.1;ctx.strokeStyle='#635b50';ctx.stroke(railway)
     ctx.setLineDash([3,3]);ctx.lineWidth=1.2;ctx.strokeStyle='#fff7e2';ctx.stroke(railway)
     ctx.setLineDash([4,3]);ctx.lineWidth=1.7;ctx.strokeStyle='#925e43';ctx.stroke(tramline)
+    ctx.setLineDash([])
+    ctx.lineWidth=2.6;ctx.strokeStyle='#655749';ctx.stroke(overpasses)
+    ctx.lineWidth=1.86;ctx.strokeStyle='#fff0c9';ctx.stroke(overpasses)
   }
   basemap(c,true)
   const labels=[]
   for(const {points,p} of data.roads) {
-    if(!p.name || !['primary','secondary','tertiary','trunk','residential','unclassified','pedestrian'].includes(p.highway)) continue
+    if(!p.name || !['primary','secondary','tertiary','trunk','residential','unclassified','pedestrian','living_street'].includes(p.highway)) continue
     for(let i=1;i<points.length;i++) {
       const [x,z]=points[i-1],[u,v]=points[i]
       const length=Math.hypot(u-x,v-z)
@@ -139,6 +147,15 @@ export function cartography(data,sites) {
       const drawn=[],names=new Set()
       ctx.font='650 22px Sans';ctx.textAlign='center';ctx.textBaseline='middle'
       ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#f9efdb';ctx.fillStyle='#514437'
+      if(zoom>4 && !layer) for(const {point,number} of data.busBays) {
+        const [x,y]=pt(...point)
+        if(x<15 || x>w-15 || y<15 || y>h-15) continue
+        ctx.fillStyle='#a44925'
+        ctx.beginPath();ctx.arc(x,y,16,0,2*Math.PI);ctx.fill()
+        ctx.fillStyle='#fff8e5';ctx.fillText(number,x,y+1)
+        ctx.fillStyle='#514437'
+        drawn.push([x,y])
+      }
       for(const l of labels) {
         const [x,y]=pt(l.x,l.z)
         if(x<44 || x>w-44 || y<32 || y>h-32 || names.has(l.name)) continue

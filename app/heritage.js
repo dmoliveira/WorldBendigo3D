@@ -2,6 +2,7 @@ import { Batch, TAU, sign } from './geometry.js'
 import { arch, column, envelope, gable, pediment, pitched } from './masonry.js'
 import { capital, dudley, engineRoom, gallery, rifle } from './view-street.js'
 import { daiGumSan } from './dai-gum-san.js'
+import { railwayStation } from './station.js'
 
 const half=Math.PI/2,cream='#f1dfbb',stone='#dbbf97',slate='#555d60'
 
@@ -325,6 +326,7 @@ export function heritage(scene,m,physics,sites,data) {
   const buildings=new Map(data.buildings.map(b=>[b.id,b.points]))
   const replaced=new Set(['w379003061','ms:72005'])
   daiGumSan(scene,m,physics,data,buildings)
+  railwayStation(scene,m,physics,data,buildings,replaced)
   // The block-level outline omits the Bridge Hotel's documented chamfer.
   // Join points on its two mapped street edges, retaining the original map.
   const hotel=buildings.get('w351839525')

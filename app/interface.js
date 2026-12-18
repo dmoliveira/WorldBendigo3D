@@ -138,7 +138,7 @@ export function ui(game) {
       <section id="destinations"><input type="search" id="find" placeholder="Find a landmark…" aria-label="Find a landmark">
       <div id="places" class="list"></div></section>
       <section id="sources" hidden></section></div>
-      <small><span id="map-help">Drag to pan. Select a pin to travel or set a compass marker. Numbers mark the heritage trail, red dots mark tram stops.</span><br>
+      <small><span id="map-help">Drag to pan. Select a pin to travel or set a marker. Green numbers mark the trail, orange numbers the bus bays and red dots the tram stops.</span><br>
        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
        Vicmap & Victorian Heritage Register © State of Victoria · Microsoft · <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Sources</a> ·
        <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
@@ -323,10 +323,15 @@ export function ui(game) {
     hint.hidden=!target
     if(target) hint.textContent=`${target.name} · ${metres(Math.hypot(dx,dz))}`
     const prompt=el('interact')
+    const lift=game.lift()
     let label=''
     action=null
     if(game.wet) { label='Return to shore';action=game.dry }
     else if(game.tram?.prompt) { label=game.tram.prompt;action=game.tram.toggle }
+    else if(lift) {
+      label=lift.label
+      action=()=>{lift.use();sound.chime();last=-1}
+    }
     else if(game.atDoor) {
       label=game.door.open?'Close Town Hall doors':'Open Town Hall doors'
       action=()=>{game.door.toggle();stamp(11);sound.chime()}

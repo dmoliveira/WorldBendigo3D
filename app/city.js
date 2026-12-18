@@ -16,7 +16,7 @@ export function mapLink(id,{lon,lat}) {
 }
 export function localData(data,infill) {
   const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),walls:new Map(),lake:null,
-    ponds:[],creeks:[],railway:new Map()}
+    ponds:[],creeks:[],railway:new Map(),platforms:new Map(),busBays:[],stops:new Map(),buffers:[]}
   for (const {id,geometry:g,properties:p} of data.features) {
     const coords=g.coordinates
     if (g.type==='Polygon') {
@@ -28,10 +28,23 @@ export function localData(data,infill) {
     } else if (g.type==='LineString') {
       if(p.railway==='tram') result.rails.set(id,coords.map(project))
       if(p.railway==='rail') result.railway.set(id,coords.map(project))
+      if(p.railway==='platform' && /^Platform [12]$/.test(p.name)) result.platforms.set(id,coords.map(project))
       if(!p.tunnel && ['stream','canal'].includes(p.waterway)) result.creeks.push({p,points:coords.map(project)})
       if(p.barrier==='wall') result.walls.set(id,coords.map(project))
-      if(p.highway) result.roads.push({p,points:coords.map(project)})
-    } else if(g.type==='Point' && p.natural==='tree') result.trees.push(project(coords))
+      if(p.highway) result.roads.push({id,p,points:coords.map(project)})
+    } else if(g.type==='Point') {
+      if(p.natural==='tree') result.trees.push(project(coords))
+      if(p.railway==='buffer_stop') result.buffers.push(project(coords))
+      if(p.public_transport) {
+        const bay=/^Bendigo Station \(Bay (\d+)\)$/.exec(p.name)
+        if(bay && p.highway==='bus_stop') result.busBays.push({id,number:+bay[1],point:project(coords)})
+        if(bay && p.public_transport==='stop_position') result.stops.set(+bay[1],project(coords))
+      }
+      if(p.railway==='station') {
+        const [x,z]=project(coords),[lon,lat]=coords
+        result.station={id,x,z,lon,lat}
+      }
+    }
   }
   const fitted=new Set(infill?.fitted)
   for(const [id,building,estimate,ring] of infill?.buildings || []) {
@@ -68,14 +81,13 @@ export function ground(scene,m,maps,physics) {
     `)
   }
   // Adjacent patches share edge samples. Height and movement use the same grid.
-  // Refine only the entrance and garden strips, keeping the 10 m samples
-  // through both. The narrow bridge would otherwise run through the bank.
+  // Keep the 10 m samples when refining the garden, entrance and rail yard.
   function samples(start,length,step,detail) {
     const ticks=[]
     for(let i=start;i<start+length;i+=step) {
       ticks.push(i)
       if(detail && i>=detail[0] && i<detail[1]) {
-        for(let j=1;j<step;j++) ticks.push(i+j)
+        for(let j=detail[2]||1;j<step;j+=detail[2]||1) ticks.push(i+j)
       }
     }
     ticks.push(start+length)
@@ -85,9 +97,10 @@ export function ground(scene,m,maps,physics) {
     const h=Math.min(250,980-iz)
     const terrace=(ix===-40 || ix===210) && iz===-780
     const garden=ix===210 && iz===-530
+    const station=(ix===210 || ix===460) && (iz===470 || iz===720)
     const step=iz===-280 || iz===-30 ? (ix===-40 || ix===210 ? 2 : 5) : 10
-    const xs=samples(ix,250,step,terrace?[140,230]:garden?[390,440]:null)
-    const zs=samples(iz,h,step,terrace?[-650,-580]:garden?[-530,-490]:null)
+    const xs=samples(ix,250,step,terrace?[140,230]:garden?[390,440]:station?[310,530,2]:null)
+    const zs=samples(iz,h,step,terrace?[-650,-580]:garden?[-530,-490]:station?[560,760,2]:null)
     const geo=new T.PlaneGeometry(250,h,xs.length-1,zs.length-1)
     const p=geo.attributes.position
     let k=0
@@ -256,6 +269,8 @@ export function nature(scene,m,data,physics) {
     const a=rand()*TAU, x=1178+Math.cos(a)*268, z=-1458+Math.sin(a)*372
     if(!contains(data.lake[0],x,z)) list.push([x,z])
   }
+  // Interpretive planting along the edges of the two station forecourts.
+  list.push([322,631],[340,640],[356,547],[365,548],[378,555],[437,566],[452,601])
   for(const [x,z] of list) {
     if(Math.hypot(x,z)<13 || Math.hypot(x-374,z+89)<25) continue
     const key=`${Math.floor(x/96)},${Math.floor(z/96)}`
@@ -276,7 +291,7 @@ export function nature(scene,m,data,physics) {
       }
       continue
     }
-    if(Math.abs(x)<460 && Math.abs(z)<490 || Math.hypot(x-1030,z+1200)<70) {
+    if(Math.abs(x)<460 && Math.abs(z)<490 || Math.hypot(x-1030,z+1200)<70 || Math.hypot(x-417,z-664)<165) {
       b.cyl('#605240',x,y+h*.235,z,h*.025,h*.49,h*.012,8)
       for(let j=0;j<11;j++) {
         const a=turn+j*2.4,dist=h*(.13+rand()*.19)*(1-j*.044)

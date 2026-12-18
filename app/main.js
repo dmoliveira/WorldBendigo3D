@@ -10,6 +10,7 @@ import { soundscape } from './sound.js'
 import { ui } from './interface.js'
 import { tramway } from './tram.js'
 import { pedestrians, streets } from './street.js'
+import { liftAt } from './station.js'
 
 const status=document.querySelector('#status')
 async function main() {
@@ -52,7 +53,7 @@ async function main() {
   document.querySelector('progress').value=90
   const p={x:0,y:0,z:0,yaw:0,pitch:0}
   const game={p,sites,data,door,lights,sound,resize,warp,swim:false,wet:false,atDoor:false,dry:()=>warp(18),
-    pace:0,walked:0,hour:16}
+    pace:0,walked:0,hour:16,lift:()=>liftAt(p,data.station,physics)}
   const tram=game.tram=tramway(scene,m,game,physics)
   function warp(i) {
     const site=sites[i],[x,z,tx,tz,aim]=site.spawn

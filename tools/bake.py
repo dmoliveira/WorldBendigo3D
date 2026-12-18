@@ -20,7 +20,10 @@ eaves = {"w37555667": 10, "w1059815492": 8.4, "w1378459027": 10,
          "w179588243": 7, "w211261351": 6, "w823113726": 12, "w822786519": 10,
          "w838398584": 13, "w838398586": 13, "w329659393": 10, "w1075234577": 7,
          "w1075239015": 7, "w351839525": 4.3, "w379003061": 5.1,
-         "w276152471": 5.5, "w1414032105": 5.5}
+         "w276152471": 5.5, "w1414032105": 5.5,
+         "w33119552": 6.4, "w222244324": 5.5, "w1127367143": 8.4,
+         "w1127367149": 4, "w221803544": 4, "w1299039652": 4, "w1299039653": 4,
+         "w563005828": 7.6}
 
 
 def bake(name, size, centre, metres):
@@ -40,7 +43,7 @@ def bake(name, size, centre, metres):
 
     stone = (0, 0, 255)
     lawn = (0, 255, 255)
-    roads, paths, tracks, parks = [], [], [], []
+    roads, paths, tracks, parks, railway = [], [], [], [], []
     cv2.fillPoly(mask, [pixels([(-340, 54), (-50, -214), (15, -77), (340, -302),
                                (546, -39), (54, 419), (-308, 160)])], stone)
     for _, kind, height, points in infill["buildings"]:
@@ -70,24 +73,35 @@ def bake(name, size, centre, metres):
                 cv2.fillPoly(mask, [poly], (220, 0, 255))
         elif g["type"] == "LineString":
             h = p.get("highway")
-            if h in ("footway", "cycleway", "steps", "pedestrian", "path", "living_street"):
+            if p.get("name") == "Railway Place" and h == "living_street":
+                roads.append((poly, 7))
+            elif h in ("footway", "cycleway", "steps", "pedestrian", "path", "living_street"):
                 paths.append((poly, 6 if h == "pedestrian" else 2.2))
             elif h and h not in ("construction", "proposed"):
                 w = {"service": 4, "trunk": 10.5, "primary": 11, "secondary": 9}.get(h, 7)
                 roads.append((poly, w))
             elif p.get("railway") == "tram":
                 tracks.append(poly)
+            elif p.get("railway") == "rail" and not p.get("bridge"):
+                railway.append(poly)
+            elif f["id"] in ("w222236253", "w222236409"):
+                cv2.fillPoly(mask, [poly], stone)
     for poly in parks:
         cv2.fillPoly(mask, [poly], lawn)
-    # View Street, the two Ulumbarra flights, Dai Gum San, depot and mine.
+    # View Street, the two Ulumbarra flights, Dai Gum San, depot, mine and Railway Place.
     for court in [[(-219, -277), (-173, -236), (-180, -228), (-228, -271)],
                   [(-136, -226), (-130, -220), (-155, -195), (-162, -201)],
                   [(172, -614), (192, -618), (188, -643), (168, -639)],
                   [(365, -492), (385, -514), (412, -493), (396, -469), (367, -476)],
                   [(401, -499), (407, -496), (424, -526), (418, -529)],
                   [(963, -610), (1013, -618), (1017, -590), (971, -583)],
-                  [(-734, 579), (-700, 556), (-689, 586), (-721, 606)]]:
+                  [(-734, 579), (-700, 556), (-689, 586), (-721, 606)],
+                  [(311, 703), (424, 565), (477, 603), (343, 722)],
+                  [(314, 630), (320, 621), (348, 635), (343, 650), (327, 643)],
+                  [(345, 634), (378, 560), (389, 565), (356, 638)]]:
         cv2.fillPoly(mask, [pixels(court)], stone)
+    for poly in railway:
+        line(poly, 4, (182, 0, 255))
     for poly, width in roads:
         line(poly, width + 5, stone)
     for poly, width in paths:

@@ -180,8 +180,9 @@ export function streets(scene,m,data,physics) {
   const paint=new Batch(m)
   for(const {p,points} of data.roads) {
     const [sx,sz]=points[0]
-    if(Math.abs(sx)>505||Math.abs(sz)>410) continue
     const crossing=p.footway==='crossing'
+    const interchange=crossing && Math.hypot(sx-data.station.x,sz-data.station.z)<145
+    if(!interchange && (Math.abs(sx)>505||Math.abs(sz)>410)) continue
     if(!crossing && !['primary','secondary','trunk','tertiary'].includes(p.highway)) continue
     const interval=crossing?1.05:6
     let t=interval*.45

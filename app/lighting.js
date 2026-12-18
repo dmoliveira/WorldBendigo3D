@@ -22,6 +22,7 @@ export function materials(maps) {
   const standard = opts => new T.MeshStandardMaterial({vertexColors:true, ...opts})
   const m = {
     solid:standard({roughness:.81}),
+    asphalt:standard({map:maps.asphalt,roughness:.96}),
     iron:standard({color:0x243035,metalness:.64,roughness:.36}),
     bronze:standard({color:0x745239,metalness:.65,roughness:.4}),
     gold:standard({color:0xe2ac53,metalness:.7,roughness:.34}),

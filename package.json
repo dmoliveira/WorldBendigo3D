@@ -1,6 +1,6 @@
 {
   "name": "world-bendigo-3d",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:atlas": "node tests/atlas.mjs",
     "test:walk": "node tests/walk.mjs",
-    "test:sites": "node tests/sites.mjs"
+    "test:sites": "node tests/sites.mjs",
+    "test:station": "node tests/station.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

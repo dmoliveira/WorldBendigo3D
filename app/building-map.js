@@ -16,7 +16,8 @@ export function buildingMap(buildings,sites) {
   const destinations=new Map(sites.map(s=>[s.id,s]))
   // Some landmarks are mapped independently of their roof.
   for(const [plan,poi] of [['study:H0119','n8079517217'],['ms:72005','w1349121202'],
-      ['w1059815492','n8080501117'],['w329659393','w179560109']]) {
+      ['w1059815492','n8080501117'],['w329659393','w179560109'],
+      ['w33119552','n2345142628'],['w222244324','n2345142628']]) {
     destinations.set(plan,destinations.get(poi))
   }
   const plans=buildings.map(b=>{
