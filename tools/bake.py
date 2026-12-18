@@ -1,0 +1,115 @@
+"""Bake static ground coverage, sky visibility and game textures.
+
+Run from the repo root with Python 3.12, numpy, opencv-python-headless and
+Pillow. Optional arguments: extracted Bendigo materials folder, Poly Haven HDR.
+"""
+from pathlib import Path
+import json
+import sys
+import math
+import cv2
+import numpy as np
+from PIL import Image
+
+OUT = Path("public/art")
+features = json.loads(Path("public/atlas/data/city.geojson").read_text())["features"]
+
+
+def bake(name, size, centre, metres):
+    ppm = size / metres
+    mask = np.zeros((size, size, 3), np.uint8)
+    mask[:] = (0, 255, 255)  # paved by default where red and green are both zero
+    heights = np.zeros((size, size), np.float32)
+
+    def pixels(points):
+        return np.rint((np.array(points) - centre) * ppm + size / 2).astype('int32')
+
+    def local(points):
+        return pixels((np.array(points) - [144.278283493, -36.75960689]) * [89295, -110979])
+
+    def line(poly, width, rgb):
+        cv2.polylines(mask, [poly], False, rgb, max(1, round(width * ppm)), cv2.LINE_AA)
+
+    stone = (0, 0, 255)
+    lawn = (0, 255, 255)
+    roads, paths, tracks, parks = [], [], [], []
+    cv2.fillPoly(mask, [pixels([(-340, 54), (-50, -214), (15, -77), (340, -302),
+                               (546, -39), (54, 419), (-308, 160)])], stone)
+    for f in features:
+        p = f["properties"]
+        g = f["geometry"]
+        coords = g["coordinates"]
+        if g["type"] == "Point":
+            continue
+        poly = local(coords[0] if g["type"] == "Polygon" else coords)
+        if poly.max(axis=0).min() < -100 or poly.min(axis=0).max() > size + 100:
+            continue
+        if g["type"] == "Polygon":
+            if "building" in p:
+                h = p.get("building:levels", "1")
+                cv2.fillPoly(heights, [poly], (float(h) if h.isdigit() else 1) * 3.6 + 1)
+                cv2.fillPoly(mask, [poly], stone)
+                line(poly, 4, stone)
+            elif p.get("leisure") in ("park", "garden", "pitch"):
+                parks.append(poly)
+            elif p.get("amenity") == "parking":
+                cv2.fillPoly(mask, [poly], (220, 0, 255))
+        elif g["type"] == "LineString":
+            h = p.get("highway")
+            if h in ("footway", "cycleway", "steps", "pedestrian", "path", "living_street"):
+                paths.append((poly, 6 if h == "pedestrian" else 2.2))
+            elif h and h not in ("construction", "proposed"):
+                w = {"service": 4, "trunk": 10.5, "primary": 11, "secondary": 9}.get(h, 7)
+                roads.append((poly, w))
+            elif p.get("railway") == "tram":
+                tracks.append(poly)
+    for poly in parks:
+        cv2.fillPoly(mask, [poly], lawn)
+    for poly, width in roads:
+        line(poly, width + 5, stone)
+    for poly, width in paths:
+        line(poly, width, stone)
+    for poly, width in roads:
+        line(poly, width + 0.7, (118, 0, 255))
+    for poly, width in roads:
+        line(poly, width, (255, 0, 255))
+    for poly in tracks:
+        line(poly, 3, (235, 0, 255))
+    origin = tuple(pixels([[0, 0]])[0])
+    cv2.circle(mask, origin, round(10.8 * ppm), stone, -1)
+    cv2.circle(heights, origin, round(7.5 * ppm), 1, -1)
+    cv2.circle(heights, origin, round(1.4 * ppm), 6, -1)
+
+    # Ray-march the building height field in 16 directions. The highest
+    # obstruction on each ray masks a wedge of the cosine-weighted sky.
+    occlusion = np.zeros_like(heights)
+    for a in np.arange(16) * math.pi / 8:
+        blocked = np.zeros_like(heights)
+        for d in [1, 2, 3, 5, 8, 12, 18, 26, 37, 53, 76, 109]:
+            dx, dy = round(d * math.cos(a)), round(d * math.sin(a))
+            src = heights[max(dy, 0):size+min(dy, 0), max(dx, 0):size+min(dx, 0)]
+            dst = blocked[max(-dy, 0):size-max(dy, 0), max(-dx, 0):size-max(dx, 0)]
+            np.maximum(dst, src * (ppm / d), out=dst)
+        blocked *= blocked
+        occlusion += blocked / (1 + blocked)
+    mask[:, :, 2] = np.clip(255 - cv2.GaussianBlur(occlusion, (0, 0), 1.35) * 11.8, 68, 255)
+    Image.fromarray(mask).save(OUT / f"{name}.webp", lossless=True, method=4)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        for key in ["sandstone", "brick", "asphalt", "lawn", "path", "slate", "timber", "Harcourt_proxy"]:
+            for layer in ["color", "normal"]:
+                if layer == "normal" and key not in ("sandstone", "brick", "Harcourt_proxy"):
+                    continue
+                image = Image.open(Path(sys.argv[1]) / f"{key}_{layer}.png")
+                image.thumbnail((768, 768))
+                image.save(OUT / (key + ("-n" if layer == "normal" else "") + ".webp"), quality=83)
+    if len(sys.argv) > 2:
+        sky = cv2.imread(sys.argv[2], cv2.IMREAD_UNCHANGED)
+        cv2.imwrite(str(OUT / "light.hdr"), cv2.resize(sky, (512, 256), interpolation=cv2.INTER_AREA))
+        sky = np.maximum(0, sky * .42)
+        rgb = np.clip(1.12 * sky / (1 + sky), 0, 1) ** (1/2.2)
+        Image.fromarray((rgb[:, :, ::-1] * 255).astype("uint8")).save(OUT / "sky.webp", quality=92)
+    bake("region", 2048, [460, -900], 3800)
+    bake("centre", 4096, [0, -80], 1024)
