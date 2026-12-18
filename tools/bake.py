@@ -14,6 +14,13 @@ from PIL import Image
 OUT = Path("public/art")
 features = json.loads(Path("public/atlas/data/city.geojson").read_text())["features"]
 infill = json.loads(Path("public/map/infill.json").read_text())
+# Typical eaves of custom exteriors, in metres. Avoid casting a tower's
+# silhouette over the entire ground plan.
+eaves = {"w37555667": 10, "w1059815492": 8.4, "w1378459027": 10,
+         "w179588243": 7, "w211261351": 6, "w823113726": 12, "w822786519": 10,
+         "w838398584": 13, "w838398586": 13, "w329659393": 10, "w1075234577": 7,
+         "w1075239015": 7, "w351839525": 4.3, "w379003061": 5.1,
+         "w276152471": 5.5, "w1414032105": 5.5}
 
 
 def bake(name, size, centre, metres):
@@ -54,7 +61,7 @@ def bake(name, size, centre, metres):
             if "building" in p:
                 h = p.get("building:levels", "1")
                 estimate = infill["heights"].get(f["id"], (float(h) if h.isdigit() else 1) * 3.6 + 1)
-                cv2.fillPoly(heights, [poly], float(p.get("height", estimate)))
+                cv2.fillPoly(heights, [poly], float(eaves.get(f["id"], p.get("height", estimate))))
                 cv2.fillPoly(mask, [poly], stone)
                 line(poly, 4, stone)
             elif p.get("leisure") in ("park", "garden", "pitch"):
@@ -72,6 +79,15 @@ def bake(name, size, centre, metres):
                 tracks.append(poly)
     for poly in parks:
         cv2.fillPoly(mask, [poly], lawn)
+    # View Street, the two Ulumbarra flights, Dai Gum San, depot and mine.
+    for court in [[(-219, -277), (-173, -236), (-180, -228), (-228, -271)],
+                  [(-136, -226), (-130, -220), (-155, -195), (-162, -201)],
+                  [(172, -614), (192, -618), (188, -643), (168, -639)],
+                  [(365, -492), (385, -514), (412, -493), (396, -469), (367, -476)],
+                  [(401, -499), (407, -496), (424, -526), (418, -529)],
+                  [(963, -610), (1013, -618), (1017, -590), (971, -583)],
+                  [(-734, 579), (-700, 556), (-689, 586), (-721, 606)]]:
+        cv2.fillPoly(mask, [pixels(court)], stone)
     for poly, width in roads:
         line(poly, width + 5, stone)
     for poly, width in paths:

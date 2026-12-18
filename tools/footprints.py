@@ -13,7 +13,7 @@ from urllib.request import urlopen
 
 import numpy as np
 import shapely as shp
-from shapely.affinity import translate
+from shapely.affinity import rotate, translate
 from shapely.geometry import shape
 
 TILE = ("https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/"
@@ -22,6 +22,8 @@ DIGEST = "ee1d1b297060d8a38705b0c4cb856e7f386c0726811c93b83c847b3226d44797"
 VICTORIA = ("https://opendata.maps.vic.gov.au/geoserver/wfs?service=WFS&request=GetFeature&version=1.0.0"
             "&typeName=open-data-platform:building_polygon&outputFormat=application%2Fjson"
             "&srsName=EPSG:4326&bbox=144.2666,-36.7684,144.3003,-36.7345,EPSG:4326")
+HERITAGE = VICTORIA.replace("building_polygon", "heritage_register").split("&bbox=")[0] + (
+    "&bbox=144.2670,-36.7680,144.3000,-36.7350,EPSG:4326")
 BOUNDS = shp.box(-1040, -2780, 1960, 980)
 OUT = Path("public/map/infill.json")
 
@@ -110,6 +112,44 @@ def read_vicmap(path):
             yield f"vic:{item['properties']['pfi']}:{i}", poly, None
 
 
+def view_street(path):
+    # The register boundaries include open land. Constrain our estimates to
+    # those sites rather than extruding whole lots or the merged gallery roof.
+    lots = {f["properties"]["vhr_num"]: local(f) for f in json.loads(path.read_text())["features"]}
+    anchor = json.loads(Path("public/atlas/data/sites.json").read_text())["n8079517217"]
+    for key, height, ring in [
+        ("H0119", 15, [(-16, 4), (-16, -16), (-12, -16), (-12, -35), (12, -35), (12, -16),
+                       (23, -16), (23, 4), (14, 4), (14, 10), (-6, 10), (-6, 4)]),
+        ("H1334", 10, [(-29.5, -13), (-17.3, -13), (-17.3, 8), (-29.5, 8)]),
+        ("H0793", 9, [(-46, -13), (-35, -13), (-35, 1), (-46, 1)]),
+    ]:
+        poly = translate(rotate(shp.Polygon(ring), .818, (0, 0), use_radians=True), anchor["x"], anchor["z"])
+        if not lots[key].contains(shp.set_precision(poly, .1)):
+            raise ValueError(f"Review {key}: building exceeds registered extent")
+        yield "study:" + key, poly, height
+
+
+def fit_edges(aerial, accepted, fixed):
+    """Recover roofs whose edges just graze a protected corridor or neighbour."""
+    for key, roof, height in aerial:
+        if key in accepted or roof.area < 15 or roof.interiors or not BOUNDS.contains(roof):
+            continue
+        hits = fixed.query(roof, predicate="intersects")
+        if not hits.size:
+            continue
+        obstacles = shp.union_all(fixed.geometries.take(hits))
+        if obstacles.intersection(roof).area > .05 * roof.area:
+            continue
+        # Allow for eaves, but never translate the whole roof to force a fit.
+        cut = roof.difference(obstacles.buffer(.2, join_style="mitre"))
+        # Compare the rounded output to the full-precision source. Otherwise
+        # GEOS also snaps the source onto the output's decimetre grid.
+        wall = shp.set_precision(shp.set_precision(cut.simplify(.12), .1), 0)
+        if (wall.geom_type == "Polygon" and not wall.interiors and wall.intersection(roof).area >= .95 * roof.area
+                and roof.hausdorff_distance(wall) <= .75 and roof.centroid.distance(wall.centroid) <= .35):
+            yield key, wall, height
+
+
 def prepare(cache):
     buildings, protected, suburbs = base_map()
     aerial = align(buildings, list(read_tile(source(cache, "bendigo-311223101.jsonl.gz", TILE))))
@@ -121,8 +161,14 @@ def prepare(cache):
             heights[key] = round(h, 1)
 
     additions = []
-    for source_layer in [read_vicmap(source(cache, "bendigo-vic.json", VICTORIA)), aerial]:
+    studies = list(view_street(source(cache, "bendigo-heritage.json", HERITAGE)))
+    vicmap = read_vicmap(source(cache, "bendigo-vic.json", VICTORIA))
+    for source_layer in (studies, vicmap, aerial, None):
         fixed = shp.STRtree(protected)
+        if source_layer is None:
+            # Run last to keep every previously accepted outline intact.
+            fitted_start = len(additions)
+            source_layer = fit_edges(aerial, {row[0] for row in additions}, fixed)
         candidates = []
         for key, poly, h in source_layer:
             if poly.area < 15 or poly.interiors or not BOUNDS.contains(poly):
@@ -146,13 +192,20 @@ def prepare(cache):
             kind = "shed" if poly.area < 48 else "house" if house and poly.area < 430 else "yes"
             points = [[round(x, 1), round(z, 1)] for x, z in list(poly.exterior.coords)[:-1]]
             additions.append([key, kind, round(h, 1) if h and 2.5 <= h <= 40 else None, points])
+    if not {key for key, _, _ in studies} <= {row[0] for row in additions}:
+        raise ValueError("A View Street model conflicts with the base map")
+    polys = [shp.Polygon(row[3]) for row in additions]
+    if len(shp.STRtree(polys).query(polys, predicate="intersects")[0]) != len(polys):
+        raise ValueError("Supplementary buildings overlap after rounding")
     print("New footprints:", Counter(a[0].split(":")[0] for a in additions),
           Counter(a[1] for a in additions))
+    fitted = [row[0] for row in additions[fitted_start:]]
+    print("Of these, edge-fitted estimates:", len(fitted))
     print("Height estimates:", len(heights), "on existing buildings and",
           sum(a[2] is not None for a in additions), "on additions")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     data = {"credits": "See NOTICE.md and licenses/CDLA-Permissive-2.0.txt",
-            "heights": heights, "buildings": additions}
+            "heights": heights, "fitted": fitted, "buildings": additions}
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
