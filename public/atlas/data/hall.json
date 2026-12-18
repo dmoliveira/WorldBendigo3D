@@ -1,0 +1,51 @@
+{
+  "source": "Town Hall venue guide pp 7 and 9",
+  "room": [
+    21.5,
+    9.32,
+    18.3
+  ],
+  "planLabel": [
+    21,
+    17.5
+  ],
+  "pendantClearance": 7.62,
+  "openingsApproximate": [
+    {
+      "along": "x",
+      "side": -1,
+      "centre": -3.655,
+      "width": 1.72,
+      "height": 2.1
+    },
+    {
+      "along": "x",
+      "side": -1,
+      "centre": 6.0200000000000005,
+      "width": 1.72,
+      "height": 2.1
+    },
+    {
+      "along": "x",
+      "side": 1,
+      "centre": -3.655,
+      "width": 1.72,
+      "height": 2.1
+    },
+    {
+      "along": "z",
+      "side": -1,
+      "centre": 0.0,
+      "width": 1.72,
+      "height": 2.1
+    },
+    {
+      "along": "z",
+      "side": 1,
+      "centre": 0.0,
+      "width": 1.72,
+      "height": 2.1
+    }
+  ],
+  "warning": "Side door size reused for all prototype gaps. Position and end doors inferred. Local frame only."
+}

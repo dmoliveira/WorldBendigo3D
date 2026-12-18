@@ -1,0 +1,6 @@
+node_modules/
+dist/
+captures/
+target/
+*.tsbuildinfo
+.DS_Store

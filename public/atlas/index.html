@@ -1,0 +1,10 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bendigo • Field atlas</title>
+<style>
+body{margin:0;background:#182e31;color:#f6f1dc;font:14px/1.45 system-ui}canvas{display:block}aside,footer,#help{background:#102629ef;position:fixed;left:16px;padding:17px;border-radius:6px;box-shadow:0 4px 24px #0002}aside{top:16px;width:min(285px,80vw)}footer{bottom:14px;font-size:11px;padding:8px}h1{font:34px Georgia;margin:3px 0 12px}b,a{color:#efbd77}b{font-size:11px;letter-spacing:2px}select,button{background:#274549;border:1px solid #ffffff33;font:inherit;color:inherit;border-radius:4px;padding:7px;cursor:pointer}select{max-width:100%}button:hover{background:#476760}div{display:flex;gap:6px;margin:10px 0;align-items:center}input{accent-color:#fac466;flex:1}#help{left:auto;right:16px;bottom:14px;font-size:12px;padding:9px}small{color:#bed6d2} @media(max-width:1160px){#help{bottom:58px}} @media(max-width:800px){#help{display:none}footer{right:12px}}
+</style>
+<aside><b>VICTORIA / FIELD ATLAS &nbsp; 01</b><h1>Bendigo</h1><select id="site" aria-label="Landmark"></select><div><button id="over">Aerial</button><button id="street">On foot</button><button id="wide">City</button><button id="path">Trails</button></div>
+<div><select id="sky" aria-label="Weather"><option>Clear</option><option>Overcast</option><option>Rain</option><option>Mist</option></select><input aria-label="Solar hour" type="range" id="time" min=0 max=23.9 step=.1 value=15><span id="hour"></span></div>
+<small id="status">Loading survey mesh…</small><div><a href="refs/index.html">Photo archive ↗</a></div><small>Study model · estimated forms & heights</small></aside>
+<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL · Terrain © Commonwealth of Australia (Geoscience Australia) 2017 · USGS / Mapzen</footer>
+<section id="help">Drag to look · WASD move · Shift run · Ctrl sprint · Q/E fly · wheel zoom</section>
+<script type=module src="src/view.js"></script></html>
