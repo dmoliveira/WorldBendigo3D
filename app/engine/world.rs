@@ -21,7 +21,24 @@ pub extern "C" fn elevation(x: f32, z: f32) -> f32 {
     let (dx, dz) = (x - 374.38, z + 88.8);
     let hall = ((0.6756*dx + 0.7373*dz).abs() - 21.)
         .max((-0.7373*dx + 0.6756*dz).abs() - 12.);
-    1.15 + (terrain * plaza - 1.15) * (hall / 9.).clamp(0., 1.)
+    let ground = 1.15 + (terrain * plaza - 1.15) * (hall / 9.).clamp(0., 1.);
+    // The 10 m terrain misses Ulumbarra's entrance terrace. Use a smooth
+    // collision ramp beneath the treads along the mapped approach steps.
+    let (dx, dz) = (x - 182., z + 616.9);
+    let across = -0.9842 * dx + 0.1772 * dz;
+    let front = -0.1772 * dx - 0.9842 * dz;
+    // w1075234571 and w1075239017 are separated by a crossing footway.
+    let flights = 1.83 * ((21.4 - front) / 8.3).clamp(0., 1.)
+        + 2.24 * ((10.2 - front) / 10.2).clamp(0., 1.);
+    let ground = ground + flights * ((38. - across.abs()) / 12.).clamp(0., 1.)
+        * ((front + 32.) / 22.).clamp(0., 1.);
+    // Level the narrow footbridge in Yi Yuan, inside the garden perimeter.
+    let (dx, dz) = (x - 403.7, z + 497.85);
+    let across = 0.862 * dx + 0.507 * dz;
+    let along = -0.507 * dx + 0.862 * dz;
+    let bridge = (2.3 - across.abs()).clamp(0., 1.)
+        * ((7.3 - (along + 17.).abs()) / 2.).clamp(0., 1.);
+    ground + (-5.38 - ground) * bridge
 }
 
 #[derive(Clone, Copy)]

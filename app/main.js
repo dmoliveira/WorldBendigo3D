@@ -38,7 +38,7 @@ async function main() {
   document.querySelector('progress').value=54
   ground(scene,m,maps,physics)
   const lit=lighting(scene,renderer,camera,maps,m)
-  const {door,replaced}=landmarks(scene,m,physics,sites)
+  const {door,replaced}=landmarks(scene,m,physics,sites,data)
   const lake=water(scene,m,data,physics)
   buildings(scene,m,data,physics,replaced)
   rails(scene,m,data,physics)

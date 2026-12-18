@@ -1,5 +1,5 @@
 import { base } from './geometry.js'
-import { contains } from './city.js'
+import { contains, coordinates } from './city.js'
 import { notes } from './notes.js'
 
 // Site indices follow the recorded handoff order. Some graph anchors were
@@ -17,16 +17,33 @@ export const stories = {
 }
 const poses = {
   0:[-418,145,-374,49,26], 1:[-14,7.4,0,0,3.12], 2:[33,-51,43.52,-68.52,3.5],
-  3:[-70,-346], 4:[-163,-206], 7:[-204,-7], 8:[180,-108,159,-171,15],
+  3:[-70,-346], 4:[-143.6,-197,-125.3,-214.1,5.5], 5:[-202.5,-218.2,-185.2,-250.8,8.7],
+  6:[-251.4,-290.7,-254,-263,4.15], 7:[-205,-36,-224,-30,6.3], 8:[180,-108,159,-171,15],
   9:[223,-177], 10:[154,-120,200,-122,8], 11:[358.99,-105.6,361,-103.6,1.48],
-  13:[260,-286], 18:[1025,-1198,1168,-1410,-16], 24:[411,-82], 39:[40,-27],
+  12:[108.2,-81.6,88,-105,8.7], 13:[260,-286], 14:[386.8,-487.8,374,-499,3.1],
+  15:[397.6,-487.5,403.7,-497.85,2.5], 16:[173.93,-647.96,181.28,-616.77,4.3],
+  17:[991.2,-611.2,995.3,-593.5,3.95],
+  18:[1025,-1198,1168,-1410,-16], 21:[364.8,262.1,403,276.2,13.7],
+  22:[559.3,112.2,575.8,133.7,6.7], 24:[411,-82], 25:[-696,548,-716,580,11.5],
+  27:[480,-781,463,-767,4.1], 29:[73.1,-59.2,87.4,-31.6,6.85],
+  32:[-558,635,-585,614,3.6], 39:[40,-27],
   38:[-750,631],40:[950,-601],41:[1011,-1186],42:[953,-1532],43:[1154,-2099],
+  44:[-227.7,-248,-207.6,-267.4,5.3], 45:[-238.7,-259.7,-213.8,-284.3,4.2],
 }
 
 export async function places(data) {
   const file=await (await fetch(base+'atlas/data/sites.json')).json()
+  // Add the two new destinations after the handoff so stored trail and tram
+  // indices remain stable. Place the pins at the centres of the study plans.
+  for(const [id,name] of [['study:H1334','Former Bendigo Fire Station · The Engine Room'],
+      ['study:H0793','Dudley House']]) {
+    const {points:[a,,c]}=data.buildings.find(b=>b.id===id)
+    const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2
+    file[id]={name,x,z,...coordinates(x,z),district:'View Street'}
+  }
   return Object.entries(file).map(([id,p],i)=>{
-    const [a,b,tx=p.x,tz=p.z,aim=i>=38?1.8:4]=poses[i] || [p.view[0],p.view[2]]
+    const tram=i>=38 && i<=43
+    const [a,b,tx=p.x,tz=p.z,aim=tram?1.8:4]=poses[i] || [p.view[0],p.view[2]]
     let x=a,z=b
     if (!poses[i]) for(let k=1;k<=130;k++) {
       if(!data.buildings.some(o=>contains(o.points,x,z)) && !contains(data.lake[0],x,z)) break
@@ -34,8 +51,10 @@ export async function places(data) {
       z=b+Math.sin(k*2.4)*k*.4
     }
     const tramNote='This stop is part of the six-stop heritage ride. Stand near the rails, call the tram and board when the doors open. You can step off at any point.'
-    return {id,i,...p,spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || (i>=38?'Heritage tram':'Bendigo'),
-      note:stories[i]?.[1] || notes[i] || (i>=38 ? tramNote : '')}
+    const type={n:'node',w:'way',r:'relation'}[id[0]]
+    const osm=type?`${type}/${id.slice(1).split('_')[0]}`:`?mlat=${p.lat.toFixed(6)}&mlon=${p.lon.toFixed(6)}#map=19/${p.lat.toFixed(6)}/${p.lon.toFixed(6)}`
+    return {id,i,...p,tram,osm,spawn:[x,z,tx,tz,aim],district:stories[i]?.[0] || p.district || (tram?'Heritage tram':'Bendigo'),
+      note:stories[i]?.[1] || notes[i] || (tram ? tramNote : '')}
   })
 }
 
@@ -111,7 +130,7 @@ export function cartography(data,sites) {
       const s=sites[i],number=trail.indexOf(i)+1
       const [x,y]=pt(s.x,s.z),r=big?(number?19:10):10
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
-      ctx.fillStyle=i===goal?'#b34828':visited.has(i)?'#49824f':number?'#203b38':i>=38?'#a03527':'#89672e'
+      ctx.fillStyle=i===goal?'#b34828':visited.has(i)?'#49824f':number?'#203b38':s.tram?'#a03527':'#89672e'
       ctx.fill();ctx.strokeStyle='#fffadf';ctx.lineWidth=3;ctx.stroke()
       if(big && number) {
         ctx.fillStyle='#fff';ctx.font='bold 21px Sans';ctx.textAlign='center';ctx.fillText(number,x,y+1)

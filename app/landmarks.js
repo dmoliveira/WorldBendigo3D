@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, TAU, canvasMap, clamp, sign } from './geometry.js'
+import { arch, column, pediment } from './masonry.js'
+import { heritage } from './heritage.js'
 
 const cream='#f1deb9', cap='#ffe8c2', base='#aa8965', roof='#39424a'
 export const hallAngle=.829
@@ -12,9 +14,8 @@ export function hallLocal(x,z) {
 }
 
 function dial(m) {
-  m.clock=new T.MeshBasicMaterial({map:canvasMap(384,384,c=>{
+  m.clock=new T.MeshBasicMaterial({alphaTest:.5,map:canvasMap(384,384,c=>{
     c.translate(192,192)
-    c.fillStyle='#252526';c.fillRect(-192,-192,384,384)
     for (const [r,color] of [[188,'#b38b48'],[179,'#3c302c'],[164,'#fff5d4']]) {
       c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()
     }
@@ -27,49 +28,6 @@ function dial(m) {
     c.rotate(-1.047);c.fillRect(-7,-96,14,110)
     c.rotate(2.094);c.fillRect(-5,-140,10,155)
   })})
-}
-
-function arch(b,x,y,z,width,height,trim=cream,pointed=false) {
-  const r=width/2,h=height-(pointed?width:r)
-  b.box('window',x,y+h/2,z,width,h,.12)
-  if(pointed) {
-    for(let i=0;i<10;i++) b.box('window',x,y+h+width*(i+.5)/10,z,width*(1-i/10),width/10,.11)
-  } else b.ball('window',x,y+h,z,r,r,.069)
-  b.box(trim,x,y-.05,z,width+.33,.15,.4)
-  for(const side of [-1,1]) {
-    const edge=x+side*(r+.075)
-    b.box(trim,edge,y+h/2,z,.16,h,.25)
-    if(pointed) b.rod(trim,[edge,y+h,z],[x,y+height,z],.13)
-    else for(let j=0;j<6;j++) {
-      const at=t=>[x+side*(r+.065)*Math.cos(t),y+h+(r+.065)*Math.sin(t),z]
-      b.rod(trim,at(j*half/6),at((j+1)*half/6),.118)
-    }
-    b.box(base,x+side*r*.37,y+h/2,z+.088,.048,h,.06)
-  }
-  for(let j=1;j<=3;j++) b.box(base,x,y+j*h/3,z+.09,width,.065,.065)
-  b.box(trim,x,y+height,z,.26,.32,.25)
-}
-
-function column(b,x,y,z,h,r=.26) {
-  b.cyl(cream,x,y+h/2,z,r,h,r*.83)
-  for(const [dy,w,t] of [[0,1.68,.34],[.36,1.34,.14],[h-.51,1.05,.12],[h-.32,1.39,.21],[h-.1,1.62,.2]]) {
-    b.box(cap,x,y+dy,z,r*w*2,t,r*w*2)
-  }
-}
-
-function pediment(b,x,y,z,width,h) {
-  const r=width*.5
-  const tri=new T.Shape()
-  tri.moveTo(-r,0);tri.lineTo(0,h);tri.lineTo(r,0);tri.closePath()
-  const g=new T.ExtrudeGeometry(tri,{depth:.35,bevelEnabled:false})
-  b.shape('sandstone',g,x,y,z)
-  g.dispose()
-  b.box(cap,x,y,z,width+.5,.31,.95)
-  for(const side of [-1,1]) {
-    b.rod(cap,[x+side*(r+.16),y,z+.34],[x,y+h+.13,z+.34],.21,.21,8)
-    b.rod(base,[x+side*r*.81,y+.16,z+.37],[x,y+h*.88,z+.37],.086)
-  }
-  b.ball(cream,x,y+h*.39,z+.4,.35,.36,.14)
 }
 
 function tower(b,x,y,z,h=1) {
@@ -307,36 +265,12 @@ function hall(b,scene,physics) {
   }
 }
 
-export function landmarks(scene,m,physics,sites) {
+export function landmarks(scene,m,physics,sites,data) {
   dial(m)
-  const replaced=new Set()
+  const replaced=heritage(scene,m,physics,sites,data)
   let door
   for(const [i,angle,draw] of [
     [0,-.55,b=>cathedral(b)],
-    [4,.82,b=>{
-      b.box('brick',0,4,0,48,16,33)
-      b.box(base,0,.36,0,49,1,34)
-      b.box(cap,0,11.84,0,49,.64,34)
-      b.box(roof,0,12.49,0,47,1.12,32)
-      for(let x=-23;x<=23;x+=4.6) {
-        if(Math.abs(x)>2.5) column(b,x,.52,16.74,11.1,.32)
-        b.box(cap,x,11.06,16.78,4.66,.38,.86)
-      }
-      pediment(b,0,12,16.73,12.22,3.13)
-      arch(b,0,.6,16.72,5,8.1)
-      b.face(sign(m,'gallery','BENDIGO   ART   GALLERY'),0,10.26,17.24,12.7,1.23)
-    }],
-    [7,.76,b=>{
-      b.box('brick',0,4.7,0,18,15.4,26)
-      for(const side of [-1,1]) {
-        b.box('slate',side*4.6,14.85,0,10.7,.48,27,0,0,-side*.53)
-        for(let j=0;j<4;j++) b.at(side*9,0,j*5.9-9,-side*half,()=>arch(b,0,1.7,.11,2.49,9,cream,true))
-      }
-      pediment(b,0,12.4,13,18.3,5.3)
-      arch(b,0,.01,13.15,4,10.7,cream,true)
-      b.box('brick',-6.44,9.1,13,5.03,23.4,5.12)
-      spire(b,-6.44,13,3.48,20.7,12.3)
-    }],
     [8,-.739,b=>{
       civic(b,43.66,22.68,15.68,9)
       pediment(b,0,16,11.34,14,3.62)
@@ -353,14 +287,6 @@ export function landmarks(scene,m,physics,sites) {
       }
     }],
     [11,0,()=>{}],
-    [12,-.74,b=>{
-      b.box('sandstone',0,3,0,21,12,15)
-      for(let x=-9;x<=9;x+=3) column(b,x,0,9,8.53,.37)
-      b.box(cap,0,8.87,8,22,.98,4.1)
-      pediment(b,0,9.35,9.77,22.4,4.17)
-      b.box(roof,0,9.4,0,21,.88,15.5)
-      for(let x=-7;x<=7;x+=3.5) b.box('window',x,3.2,7.6,1.8,6.1,.16)
-    }],
     [13,-.74,b=>{
       b.box('glass',0,1.95,0,21.8,4.5,7.8)
       for(let j=-10;j<=10;j++) b.box(cream,j,2,0,.11,4.64,7.92)
@@ -378,12 +304,9 @@ export function landmarks(scene,m,physics,sites) {
         for(let i=0;i<4;i++) physics.wall(...p[i],...p[(i+1)%4],.15,false)
       }
       if(i===0) { walls(0,0,38,11.66);walls(13,0,6.96,22) }
-      if(i===4) walls(0,0,24.36,17.04)
-      if(i===7) walls(0,0,9.2,13.34)
       if(i===8) walls(0,0,22,11.76)
       if(i===9) walls(0,0,18,10.52)
       if(i===10) walls(0,0,17.22,26)
-      if(i===12) walls(0,0,10.63,7.65)
       if(i===13) walls(0,0,11,4)
     }
     b.emit(scene)

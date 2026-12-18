@@ -89,12 +89,11 @@ export function ui(game) {
     const s=sites[i],next=trail.find(j=>!visited.has(j))
     const title=visited.has(i)?`Field note ${String(trail.indexOf(i)+1).padStart(2,'0')} · ${s.district}`:s.district
     const text=s.note||`A mapped stop at ${Math.abs(s.lat).toFixed(4)}° S, ${s.lon.toFixed(4)}° E.`
-    const type={n:'node',w:'way',r:'relation'}[s.id[0]]
     show(safe(title),safe(s.name),`
       <div class="filigree"><img src="${base}compass.svg" alt=""></div>
       <p>${safe(text)}</p>
-      ${discover?'':`<a class="source-map" href="https://www.openstreetmap.org/${type}/${s.id.slice(1).split('_')[0]}" target="_blank" rel="noopener">
-        ${icon('map-pin')} ${Math.abs(s.lat).toFixed(5)}° S, ${s.lon.toFixed(5)}° E · OpenStreetMap ↗</a>`}
+      ${discover?'':`<a class="source-map" href="https://www.openstreetmap.org/${safe(s.osm)}" target="_blank" rel="noopener">
+        ${icon('map-pin')} ${s.id.startsWith('study:')?'Approx. ':''}${Math.abs(s.lat).toFixed(5)}° S, ${s.lon.toFixed(5)}° E · OpenStreetMap ↗</a>`}
       ${discover && visited.has(i)?`<div class="stamps" role="img" aria-label="${visited.size} of 8 notes collected">
         ${trail.map(j=>`<b class="${visited.has(j)?'collected':''}"></b>`).join('')}
         <span>${visited.size===8?'Trail complete':visited.size+' / 8 collected'}</span></div>`:''}
@@ -126,7 +125,7 @@ export function ui(game) {
     refresh()
   }
   function map() {
-    show('Bendigo · 44 places','City map',`<div id="worldmap">
+    show(`Bendigo · ${sites.length} places`,'City map',`<div id="worldmap">
       <div class="map-sheet">
         <canvas id="overview" aria-label="Map of Bendigo, north up. Drag to pan or select a place in the list."></canvas>
         <div class="map-tools">
@@ -138,7 +137,7 @@ export function ui(game) {
       <div id="places" class="list"></div></section></div>
       <small>Drag to pan. Select a pin to travel or set a compass marker. Numbers mark the heritage trail, red dots mark tram stops.<br>
        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
-       Vicmap © State of Victoria · Microsoft · <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Sources</a> ·
+       Vicmap & Victorian Heritage Register © State of Victoria · Microsoft · <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Sources</a> ·
        <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
     const ordered=[...trail.map(i=>sites[i]),...sites.filter(s=>!trail.includes(s.i)).sort((a,b)=>distance(a,p.x,p.z)-distance(b,p.x,p.z))]
     list(ordered)
@@ -201,7 +200,7 @@ export function ui(game) {
       <div class="row"><span>On foot this session</span><strong id="distance">${metres(game.walked)}</strong></div>
       <div id="places" class="list"></div>
       <div class="row"><button id="start" class="primary">Start at the cathedral</button></div>
-      <button id="all">All 44 places ${icon('map')}</button>`)
+      <button id="all">All ${sites.length} places ${icon('map')}</button>`)
     list(trail.map(i=>sites[i]),true)
     el('start').onclick=()=>travel(0)
     el('all').onclick=map
@@ -298,7 +297,7 @@ export function ui(game) {
     paint(el('mini'),p,338,[p.x,p.z],visited,goal,game.tram?.position)
     let closest=sites.reduce((a,b)=>distance(a,p.x,p.z)<distance(b,p.x,p.z)?a:b)
     const featured=trail.map(i=>sites[i]).find(s=>near(s,p.x,p.z))
-    if(featured) closest=featured
+    if(featured && !game.tram.prompt) closest=featured
     el('location').textContent=closest.name
     el('district').textContent=data.street(p.x,p.z)?.name||closest.district
     const hint=el('guide')

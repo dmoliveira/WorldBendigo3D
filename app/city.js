@@ -5,8 +5,11 @@ import { cladding, cottage, frontage, streetIndex } from './neighbourhood.js'
 export function project([lon,lat]) {
   return [(lon-144.278283493)*89295,(-36.75960689-lat)*110979]
 }
+export function coordinates(x,z) {
+  return {lon:144.278283493+x/89295,lat:-36.75960689-z/110979}
+}
 export function localData(data,infill) {
-  const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),lake:null}
+  const result={buildings:[],roads:[],parks:[],trees:[],rails:new Map(),walls:new Map(),lake:null}
   for (const {id,geometry:g,properties:p} of data.features) {
     const coords=g.coordinates
     if (g.type==='Polygon') {
@@ -16,6 +19,7 @@ export function localData(data,infill) {
       else if(['park','pitch','garden'].includes(p.leisure)) result.parks.push(points)
     } else if (g.type==='LineString') {
       if(p.railway==='tram') result.rails.set(id,coords.map(project))
+      if(p.barrier==='wall') result.walls.set(id,coords.map(project))
       if(p.highway) result.roads.push({p,points:coords.map(project)})
     } else if(g.type==='Point' && p.natural==='tree') result.trees.push(project(coords))
   }
@@ -53,13 +57,30 @@ export function ground(scene,m,maps,physics) {
     `)
   }
   // Adjacent patches share edge samples. Height and movement use the same grid.
+  // Refine only the entrance and garden strips, keeping the 10 m samples
+  // through both. The narrow bridge would otherwise run through the bank.
+  function samples(start,length,step,detail) {
+    const ticks=[]
+    for(let i=start;i<start+length;i+=step) {
+      ticks.push(i)
+      if(detail && i>=detail[0] && i<detail[1]) {
+        for(let j=1;j<step;j++) ticks.push(i+j)
+      }
+    }
+    ticks.push(start+length)
+    return ticks
+  }
   for(let ix=-1040;ix<1960;ix+=250) for(let iz=-2780;iz<980;iz+=250) {
     const h=Math.min(250,980-iz)
+    const terrace=(ix===-40 || ix===210) && iz===-780
+    const garden=ix===210 && iz===-530
     const step=iz===-280 || iz===-30 ? (ix===-40 || ix===210 ? 2 : 5) : 10
-    const geo=new T.PlaneGeometry(250,h,250/step,h/step)
-    geo.rotateX(-Math.PI/2).translate(ix+125,0,iz+h/2)
+    const xs=samples(ix,250,step,terrace?[140,230]:garden?[390,440]:null)
+    const zs=samples(iz,h,step,terrace?[-650,-580]:garden?[-530,-490]:null)
+    const geo=new T.PlaneGeometry(250,h,xs.length-1,zs.length-1)
     const p=geo.attributes.position
-    for(let j=0;j<p.count;j++) p.setY(j,physics.elevation(p.getX(j),p.getZ(j)))
+    let k=0
+    for(const z of zs) for(const x of xs) p.setXYZ(k++,x,physics.elevation(x,z),z)
     geo.computeVertexNormals()
     const tile=new T.Mesh(geo,m.ground)
     tile.receiveShadow=true
@@ -218,8 +239,7 @@ export function nature(scene,m,data,physics) {
     [-457,111],[-441,88],[-461,100],[-365,105],[-347,100],[-323,107],[-400,18],
     [1048,-1188],[1010,-1203],[1059,-1189],[1071,-1185],[1008,-1212])
   for(let i=0;i<34;i++) {
-    if(i<12||i>19) list.push([62+i*7,-53-i*6.35])
-    if(i<12||i>22) list.push([77+i*7,-17-i*6.4])
+    if(i<5 || i>7 && i<12 || i>19) list.push([62+i*7,-53-i*6.35])
   }
   for(let i=0;i<105;i++) {
     const a=rand()*TAU, x=1178+Math.cos(a)*268, z=-1458+Math.sin(a)*372
@@ -230,10 +250,21 @@ export function nature(scene,m,data,physics) {
     const key=`${Math.floor(x/96)},${Math.floor(z/96)}`
     if(!cells.has(key)) cells.set(key,[new Batch(m),new Batch(m)])
     const [b,far]=cells.get(key)
-    const h=8+rand()*8,y=ground(x,z),color=rand()>.38?'leaves1':'leaves2'
+    const viewStreet=x< -118 && x> -224 && z< -175 && z> -275
+    const conifer=Math.hypot(x+129.8,z+215)<1 || Math.hypot(x+121.4,z+204.9)<1
+    const h=(8+rand()*8)*(viewStreet?.57:1),y=ground(x,z),color=rand()>.38?'leaves1':'leaves2'
     const turn=rand()*Math.PI
     physics.wall(x,z,x,z,.18,false)
     for(let j=0;j<3;j++) far.face(color,x,y+h*.5,z,h*1.08,h,turn+j*Math.PI/3)
+    if(conifer) {
+      b.cyl('#34432a',x,y+3.3,z,.78,6.5,.12,9)
+      for(let j=0;j<30;j++) {
+        const a=j*2.4,r=1.07-j*.031
+        for(const k of [0,1.57]) b.shape('leaves0',leaf,x+r*Math.sin(a),y+1.21+j*.21,z+r*Math.cos(a),
+          .87+r*2.2,2.92,1,a+k,0,.11*Math.sin(a),1,1,0x96b789)
+      }
+      continue
+    }
     if(Math.abs(x)<460 && Math.abs(z)<490 || Math.hypot(x-1030,z+1200)<70) {
       b.cyl('#605240',x,y+h*.235,z,h*.025,h*.49,h*.012,8)
       for(let j=0;j<11;j++) {
@@ -289,7 +320,8 @@ export function rails(scene,m,data,physics) {
       b.rod('iron',point(0,0,5.65),point(length,0,5.65),.018)
       while(nextPole<length) {
         const [px,py,pz]=point(nextPole,-3.8,0)
-        if(Math.hypot(px,pz)>17 && !['w135509564','w388228346'].includes(id)) {
+        const depotYard=px>961 && px<1017 && pz>-622 && pz<-542
+        if(!depotYard && Math.hypot(px,pz)>17 && !['w135509564','w388228346'].includes(id)) {
           b.cyl('#2c493d',px,py+3.63,pz,.127,7.26,.075)
           b.cyl('gold',px,py+6.74,pz,.11,.19)
           b.rod('iron',[px,py+6.95,pz],point(nextPole,.5,5.66),.027)
