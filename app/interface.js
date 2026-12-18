@@ -1,0 +1,246 @@
+import { createIcons, Sun, Cloud, CloudRain, CloudFog, Moon, VolumeX, Volume2, Settings2, ChevronDown,
+  Maximize, Minimize, Map, BookOpen, MapPin, Mouse, X, CheckCircle2, Compass, ArrowRight } from 'lucide'
+import { cartography, trail, distance, near } from './places.js'
+import { TAU, base } from './geometry.js'
+import { controls } from './input.js'
+import { version } from '../package.json'
+
+const icons={ Sun, Cloud, CloudRain, CloudFog, Moon, VolumeX, Volume2, Settings2, ChevronDown,
+  Maximize, Minimize, Map, BookOpen, MapPin, Mouse, X, CheckCircle2, Compass, ArrowRight }
+const icon=name=>`<i data-lucide="${name}"></i>`
+const refresh=()=>createIcons({icons,attrs:{'aria-hidden':'true'}})
+const el=id=>document.getElementById(id)
+const times=h=>`${Math.floor(h)%12||12}:${String(Math.round(h%1*60)).padStart(2,'0')} ${h<12?'am':'pm'}`
+const metres=d=>d>=1000?`${(d/1000).toFixed(1)} km`:`${Math.round(d)} m`
+const weather={clear:'sun',cloud:'cloud',rain:'cloud-rain',mist:'cloud-fog'}
+const safe=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+
+function compass(ctx,yaw,to) {
+  const deg=yaw*360/TAU
+  ctx.clearRect(0,0,780,92)
+  ctx.textAlign='center'
+  for(let i=Math.floor(deg/5)-14;i<Math.floor(deg/5)+15;i++) {
+    const x=390+(i*5-deg)*5.7
+    ctx.fillStyle='#fff9e8'
+    if(i%9===0) {
+      ctx.font=i%18===0?'bold 27px Sans':'600 22px Sans'
+      ctx.fillText(['N','NE','E','SE','S','SW','W','NW'][((i/9)%8+8)%8],x,45)
+    }
+    ctx.fillStyle=i%3===0?'#ffffffde':'#ffffff89'
+    ctx.fillRect(x,57,2,i%3===0?16:8)
+  }
+  ctx.fillStyle='#ffda91'
+  ctx.beginPath();ctx.moveTo(380,2);ctx.lineTo(400,2);ctx.lineTo(390,15);ctx.fill()
+  if(to!==null) {
+    const x=390+Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*327
+    ctx.save();ctx.translate(x,73);ctx.rotate(Math.PI/4);ctx.fillRect(-9,-9,18,18);ctx.restore()
+  }
+}
+
+export function ui(game) {
+  const {p,sites,data,lights,sound}=game
+  const panel=el('panel'), content=el('content'), ctx=el('compass').getContext('2d')
+  const paint=cartography(data,sites)
+  const visited=new Set()
+  try {
+    for(const i of JSON.parse(localStorage.getItem('bendigo:stamps')||'[]')) if(trail.includes(i)) visited.add(i)
+  } catch {}
+  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1
+  function toast(text) {
+    el('toast').textContent=text;el('toast').hidden=false
+    clearTimeout(toastTimer)
+    toastTimer=setTimeout(()=>el('toast').hidden=true,3200)
+  }
+  function show(label,title,html,wide=false) {
+    controlsState.reset()
+    document.exitPointerLock?.()
+    panel.classList.toggle('wide',wide)
+    content.innerHTML=`<div class="eyebrow">${label}</div><h2 id="title">${title}</h2>${html}`
+    if(!panel.open) panel.showModal()
+    panel.scrollTop=0
+    refresh()
+  }
+  const close=()=>panel.close()
+  panel.onclick=e=>{if(e.target===panel) close()}
+  el('close').onclick=close
+  function guide(i) {
+    goal=i
+    close()
+    if(i!==null) toast('Follow the gold compass marker')
+  }
+  function travel(i) {
+    close()
+    goal=null
+    game.warp(i)
+    toast(sites[i].name)
+  }
+  function stamp(i) {
+    visited.add(i)
+    try {localStorage.setItem('bendigo:stamps',JSON.stringify([...visited]))} catch {}
+    el('count').textContent=`${visited.size} / 8`
+    if(goal===i) goal=null
+  }
+  function note(i,discover=false) {
+    if(discover && trail.includes(i)) stamp(i)
+    const s=sites[i],next=trail.find(j=>!visited.has(j))
+    const title=visited.has(i)?'Field note collected':s.district
+    const text=s.note||`A mapped stop at ${Math.abs(s.lat).toFixed(4)}° S, ${s.lon.toFixed(4)}° E.`
+    show(safe(title),safe(s.name),`<p>${safe(text)}</p>
+      ${discover?`<button id="continue" class="primary">Keep exploring</button>
+       ${next!==undefined?`<button id="next">Guide to ${safe(sites[next].name)} ${icon('compass')}</button>`:'<p>All eight field notes collected. The city is yours to explore.</p>'}`:
+      `<button id="travel" class="primary">Travel here</button>
+      <button id="trace">${goal===i?'Remove marker':'Show on compass'} ${icon('compass')}</button>`}
+      <button id="back">City map ${icon('map')}</button>`)
+    if(discover) {
+      el('continue').onclick=close
+      if(el('next')) el('next').onclick=()=>guide(next)
+    } else {
+      el('travel').onclick=()=>travel(i)
+      el('trace').onclick=()=>guide(goal===i?null:i)
+    }
+    el('back').onclick=map
+  }
+  function list(items,journal=false) {
+    const box=el('places')
+    box.innerHTML=items.map(s=>`<button data-site="${s.i}"><span>
+      ${visited.has(s.i)?icon('check-circle-2'):trail.includes(s.i)?`${trail.indexOf(s.i)+1}.`:icon('map-pin')}
+      ${safe(s.name)}</span><em>${metres(distance(s,p.x,p.z))}</em></button>`).join('') || '<p>No places found.</p>'
+    box.querySelectorAll('button').forEach(button=>{
+      const i=Number(button.dataset.site)
+      button.onclick=()=>note(i,journal && near(sites[i],p.x,p.z))
+    })
+    refresh()
+  }
+  function map() {
+    show('Bendigo · 44 places','City map',`<div id="worldmap">
+      <canvas id="overview" aria-label="Numbered heritage stops. Select one on the map or in the list."></canvas>
+      <section><input type="search" id="find" placeholder="Find a landmark…" aria-label="Find a landmark">
+      <div id="places" class="list"></div></section></div>
+      <small>Choose a place to travel or set a compass marker. Numbers mark the heritage trail. Follow streets around buildings.<br>
+      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL ·
+      <a href="${base}atlas/" target="_blank" rel="noopener">Aerial atlas ↗</a></small>`,true)
+    const ordered=[...trail.map(i=>sites[i]),...sites.filter(s=>!trail.includes(s.i)).sort((a,b)=>distance(a,p.x,p.z)-distance(b,p.x,p.z))]
+    list(ordered)
+    el('find').oninput=e=>list(ordered.filter(s=>s.name.toLowerCase().includes(e.target.value.toLowerCase())))
+    const canvas=el('overview')
+    const center=[25,-105]
+    const draw=()=>{
+      const rect=canvas.getBoundingClientRect()
+      canvas.width=Math.round(rect.width*2);canvas.height=Math.round(rect.height*2)
+      const range=Math.max(1080,620*canvas.width/canvas.height)
+      paint(canvas,p,range,center,visited,goal,game.tram?.position)
+      canvas.onclick=e=>{
+        const x=center[0]+(e.offsetX-rect.width/2)*range/rect.width
+        const z=center[1]+(e.offsetY-rect.height/2)*range/rect.width
+        const i=trail.find(i=>distance(sites[i],x,z)<range*25/canvas.width)
+        if(i!==undefined) note(i)
+      }
+    }
+    draw()
+    const observer=new ResizeObserver(draw)
+    observer.observe(canvas)
+    panel.addEventListener('close',()=>observer.disconnect(),{once:true})
+  }
+  function journal() {
+    show('Heritage trail','Field journal',`<p>${visited.size} of 8 notes collected. Explore a landmark on foot and interact to add its story.</p>
+      <div id="places" class="list"></div>
+      <div class="row"><button id="start" class="primary">Start at the cathedral</button></div>
+      <button id="all">All 44 places ${icon('map')}</button>`)
+    list(trail.map(i=>sites[i]),true)
+    el('start').onclick=()=>travel(0)
+    el('all').onclick=map
+  }
+  function daylight() {
+    game.rain=sky==='rain'
+    lights.set(hour,sky,low)
+    el('sky').innerHTML=`${icon(sky==='clear' && (hour<6.5||hour>=19.7)?'moon':weather[sky])}<span id="clock">${times(hour)}</span>${icon('chevron-down')}`
+    el('now').textContent=times(hour)
+    for(const btn of el('choices').children) btn.classList.toggle('on',btn.dataset.sky===sky)
+    refresh()
+  }
+  function climate() {
+    show('14 October · bendigo time','Time & weather',`
+      <label for="hour">Time of day <strong id="now">${times(hour)}</strong></label>
+      <input type="range" id="hour" min="0" max="23.75" step=".25" value="${hour}">
+      <div id="choices">${Object.entries(weather).map(([name,glyph],i)=>`<button data-sky="${name}" class="${name===sky?'on':''}">${icon(glyph)}${['Clear','Cloudy','Rain','Mist'][i]}</button>`).join('')}</div>
+      <div class="row"><button id="done" class="primary">Return to the city</button></div>`)
+    el('hour').oninput=e=>{hour=Number(e.target.value);daylight()}
+    for(const btn of el('choices').children) btn.onclick=()=>{sky=btn.dataset.sky;daylight()}
+    el('done').onclick=close
+  }
+  function settings() {
+    const {settings}=controlsState
+    show('On foot','Controls & settings',`<div class="controls">
+      <span>Walk / run / sprint</span><span>WASD · Shift · Space</span>
+      <span>Look around</span><span>Drag / arrows</span>
+      <span>Lock / free mouse</span><span>Double-click / Esc</span>
+      <span>Interact</span><span>E</span>
+      <span>City map / journal</span><span>M / J</span>
+      <span>Weather / sound</span><span>T / V</span>
+      <span>Reset to fountain</span><span>R</span></div>
+      <label for="sensitivity">Look sensitivity</label><input type="range" min=".3" max="2" value="${settings.sensitivity}" step=".1" id="sensitivity">
+      <label>Always run<input type="checkbox" id="always" ${settings.run?'checked':''}></label>
+      <label>Lightweight graphics<input type="checkbox" id="low" ${low?'checked':''}></label>
+      <label>Fictional lake swimming<input type="checkbox" id="swim" ${game.swim?'checked':''}></label>
+      <button id="reset">Return to Alexandra Fountain ${icon('arrow-right')}</button>
+      <small>Mixed-date reconstruction on Dja Dja Wurrung Country. Buildings and terrain are approximate. The hall is an imagined interior. Game paths and water do not represent real-world access.</small>
+      <small>© OpenStreetMap contributors · Terrain © Commonwealth of Australia (Geoscience Australia) 2017 · USGS / Mapzen.
+      <a href="https://github.com/dmoliveira/WorldBendigo3D/blob/main/NOTICE.md" target="_blank" rel="noopener">Credits & sources</a> · <a href="${base}atlas/">Field atlas</a></small>
+      <footer>v${version} · <a href="https://github.com/dmoliveira/WorldBendigo3D" target="_blank" rel="noopener">GitHub</a> · Made by Diego Marinho</footer>`)
+    el('sensitivity').oninput=e=>settings.sensitivity=Number(e.target.value)
+    el('always').onchange=e=>settings.run=e.target.checked
+    el('low').onchange=e=>{low=e.target.checked;lights.set(hour,sky,low);game.resize(low)}
+    el('swim').onchange=e=>{game.swim=e.target.checked;if(game.wet) game.dry()}
+    el('reset').onclick=()=>travel(1)
+  }
+  function audio() {
+    const on=sound.toggle()
+    el('audio').innerHTML=icon(on?'volume-2':'volume-x')
+    el('audio').setAttribute('aria-label',on?'Mute sound':'Enable sound')
+    refresh()
+  }
+  function fullscreen() {
+    if(document.fullscreenElement) document.exitFullscreen()
+    else document.documentElement.requestFullscreen?.()?.catch(()=>toast('Fullscreen unavailable'))
+  }
+  const act=()=>action?.()
+  const controlsState=controls(p,{Escape:settings,KeyE:act,KeyJ:journal,KeyM:map,KeyR:()=>travel(1),
+    KeyH:settings,KeyT:climate,KeyF:fullscreen,KeyV:audio},()=>panel.open)
+  for(const [key,fn] of Object.entries({map,journal,interact:act,settings,sky:climate,audio,screen:fullscreen})) el(key).onclick=fn
+  if(!document.fullscreenEnabled) el('screen').hidden=true
+  document.onfullscreenchange=()=>{el('screen').innerHTML=icon(document.fullscreenElement?'minimize':'maximize');refresh()}
+  refresh()
+  el('count').textContent=`${visited.size} / 8`
+  return {controls:controlsState,toast,get paused(){return panel.open},update(t){
+    const target=sites[goal],dx=target?target.spawn[0]-p.x:0,dz=target?target.spawn[1]-p.z:0
+    compass(ctx,p.yaw,target?Math.atan2(dx,-dz):null)
+    if(t-last<.085) return
+    last=t
+    paint(el('mini'),p,338,[p.x,p.z],visited,goal,game.tram?.position)
+    let closest=sites.reduce((a,b)=>distance(a,p.x,p.z)<distance(b,p.x,p.z)?a:b)
+    const featured=trail.map(i=>sites[i]).find(s=>near(s,p.x,p.z))
+    if(featured) closest=featured
+    el('location').textContent=closest.name
+    el('district').textContent=closest.district
+    const hint=el('guide')
+    hint.hidden=!target
+    if(target) hint.textContent=`${target.name} · ${metres(Math.hypot(dx,dz))}`
+    const prompt=el('interact')
+    let label=''
+    action=null
+    if(game.wet) { label='Return to shore';action=game.dry }
+    else if(game.tram?.prompt) { label=game.tram.prompt;action=game.tram.toggle }
+    else if(game.atDoor) {
+      label=game.door.open?'Close Town Hall doors':'Open Town Hall doors'
+      action=()=>{game.door.toggle();stamp(11);sound.chime()}
+    } else if(featured) {
+      label=visited.has(featured.i)?'Read field note':'Discover '+featured.name
+      action=()=>{sound.chime();note(featured.i,true)}
+    } else if(distance(closest,p.x,p.z)<16) {
+      label='Explore '+closest.name
+      action=()=>note(closest.i)
+    }
+    prompt.hidden=!label
+    if(prompt.lastElementChild.textContent!==label) prompt.lastElementChild.textContent=label
+  }}
+}

@@ -3,14 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
+    "wasm": "rustc --edition 2021 --crate-type=cdylib --target wasm32-unknown-unknown -C opt-level=s -C strip=symbols app/engine/world.rs -o app/engine/world.wasm",
+    "test:rust": "mkdir -p target && rustc --edition 2021 --test app/engine/world.rs -o target/check && target/check",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test:atlas": "node tests/atlas.mjs"
+    "test:atlas": "node tests/atlas.mjs",
+    "test:walk": "node tests/walk.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "lucide": "0.577.0",
     "three": "0.180.0"
   },
   "devDependencies": {

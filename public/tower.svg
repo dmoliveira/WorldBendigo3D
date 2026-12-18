@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 74" fill="none" stroke="#ffda8e" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bendigo clock tower</title>
+  <path d="M27 2v9m0-8 8 2-8 2M18 24l4-7v-4h10v4l4 7M21 17h12M16 25h22l-2 3H18zM18 28v19m18-19v19M15 47h24l-3 4H18zM18 51v16m18-16v16M22 66V56q2-4 4 0v10m3 0V56q2-4 4 0v10M5 68h44M2 72h50M5 65V54l6-6 5 6m-6 11v-7m39 7V54l-6-6-5 6m6 11v-7"/>
+  <circle cx="27" cy="37" r="6.6"/><path d="M27 33v4l3 2M14 28v-6m26 6v-6"/>
+</svg>

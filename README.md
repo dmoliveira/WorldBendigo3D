@@ -1,9 +1,13 @@
 # World Bendigo 3D
 
-[Open the Bendigo field atlas](https://dmoliveira.github.io/WorldBendigo3D/atlas/).
-Select any of 44 sites and choose **On foot**. Drag to look, use WASD to move
-and switch to **Aerial** to see where you are. The atlas is a geometric
-study with free passage through buildings.
+[Walk through Bendigo](https://dmoliveira.github.io/WorldBendigo3D/).
+Press **E** at Alexandra Fountain to collect the first field note, or open
+the **M** map to travel to the cathedral. Drag to look. Use WASD to walk,
+Shift to run and Space to sprint.
+
+The [original field atlas](https://dmoliveira.github.io/WorldBendigo3D/atlas/)
+includes aerial and street poses at 44 sites. It is a geometric study with
+free passage through buildings.
 
 Run `npm ci` and `npm run dev` with Node.js 22.12 or later.
 
