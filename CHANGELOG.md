@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.1 · A smoother tram ride
+
+- Board from the same area where you called the tram. The prompt now changes as soon as the tram arrives.
+- Keep your seat and view when the tram reverses at the depot or either end of the line. Stepping off by Central Deborah now uses the open side of the track.
+- Removed a brief tap highlight that could cover a field note on phones. The [README](README.md) now includes an illustrated banner, gameplay screenshots and setup instructions.
+
 ## 0.3.0 · Sounds of Bendigo
 
 - Location cards sit low on the screen, with a gold compass rose, local notes, and a clear view of the scene. All 44 places have descriptions.

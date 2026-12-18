@@ -145,6 +145,8 @@ dialog.discovery::backdrop{background:linear-gradient(transparent 42%,#10202219 
   dialog .list{max-height:35dvh}
 }
 @media(pointer:coarse){
+  button{-webkit-tap-highlight-color:transparent}
+  button:active{border-color:var(--gold);filter:brightness(1.2)}
   #pace{display:flex;right:var(--edge);bottom:83px;font-size:13px;font-weight:700;border-radius:20px;padding:9px 17px;color:var(--gold);min-width:80px}
   #stick{display:grid;place-items:center;left:25px;bottom:39px;width:108px;height:108px;border:1px solid #fff9;background:#16232b42;border-radius:50%;touch-action:none}
   #stick div{width:42%;height:42%;background:#fff9;border-radius:50%;box-shadow:0 2px 9px #131a2455}

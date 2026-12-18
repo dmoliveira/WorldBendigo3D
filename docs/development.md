@@ -26,7 +26,7 @@ These commands use disposable Chromium sessions and save local captures under `c
 
 - `test:atlas` compares 44 street poses and 44 aerial poses against the handoff viewer. The atlas remains a separate free-passage inspection tool.
 - `test:walk` tests the menu footer, movement speed, a field note, audio loading, a collision, the Town Hall threshold in both directions, a tram ride, weather and reset. The touch run exercises pace switching, steering, discovery and the entrance.
-- `route.mjs` feeds the same waypoints to the registered Rust colliders at 30, 60 and 120 simulated display frames per second. The cathedral → fountain → park → Pall Mall → hotel → hall run covers about 1,048 m in 5,118 fixed steps. This is a controller check; it does not measure GPU frame rates.
+- `route.mjs` feeds the same waypoints to the registered Rust colliders at 30, 60 and 120 simulated display frames per second. The cathedral → fountain → park → Pall Mall → hotel → hall run covers about 1,048 m in 5,118 fixed steps. It also simulates a tram round trip, checking stop order, camera continuity and the exit by the mine. These checks do not measure GPU frame rates.
 
 The first-person start is at local X −14, Z 7.4, eye level 1.67 m above the ground. The desktop captures use 1440 × 860 at device scale 1. The touch checks use a 390 × 844 viewport. Validation used Chromium software WebGL; physical phone and discrete GPU performance are unmeasured.
 

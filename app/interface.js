@@ -45,7 +45,7 @@ export function ui(game) {
   try {
     for(const i of JSON.parse(localStorage.getItem('bendigo:stamps')||'[]')) if(trail.includes(i)) visited.add(i)
   } catch {}
-  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1
+  let goal=null, hour=16, sky='clear', low=false, toastTimer, action, last=-1, lastTramPrompt=''
   function toast(text) {
     el('toast').textContent=text;el('toast').hidden=false
     clearTimeout(toastTimer)
@@ -72,6 +72,8 @@ export function ui(game) {
   function travel(i) {
     close()
     goal=null
+    action=null
+    last=-1
     game.warp(i)
     toast(sites[i].name)
   }
@@ -242,7 +244,9 @@ export function ui(game) {
   return {controls:controlsState,toast,get paused(){return panel.open},update(t){
     const target=sites[goal],dx=target?target.spawn[0]-p.x:0,dz=target?target.spawn[1]-p.z:0
     compass(ctx,p.yaw,target?Math.atan2(dx,-dz):null)
-    if(t-last<.085) return
+    // Keep call, board and exit in sync with the carriage, even between map redraws.
+    if(t-last<.085 && lastTramPrompt===game.tram.prompt) return
+    lastTramPrompt=game.tram.prompt
     last=t
     el('pace').hidden=game.tram.riding||game.wet
     el('pace').textContent=['Walk','Run','Sprint'][game.pace]

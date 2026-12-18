@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { Batch, sign, clamp } from './geometry.js'
+import { contains } from './city.js'
+
+const stopRadius=16
 
 // A return trip along the selected tram centrelines. The depot is a spur;
 // the car reverses there en route to the lake, then reverses at Joss House.
@@ -106,11 +109,21 @@ function carriage(m) {
 
 export function tramway(scene,m,game,physics) {
   const {sample,stops}=line(game.data.rails)
+  const depot=stops[2].length
   const {group,doors}=carriage(m)
   scene.add(group)
   let s=stops[1].length-46,next=1,direction=1,v=0,dwell=0,delay=7
-  let riding=false,opened=0,request=-1,bearing=0
+  let riding=false,seatEnd=1,opened=0,request=-1,bearing=0
   const p=game.p
+  // The track doubles back on itself at the depot. Keep the cabin and
+  // passenger facing the same way when the driver changes ends.
+  const leadingEnd=()=>s===depot?-1:s<depot?direction:-direction
+  function exitPoint() {
+    const point=group.localToWorld(new T.Vector3(0,0,3.45))
+    const blocked=game.data.buildings.some(({p,points})=>
+      p.building!=='roof' && contains(points,point.x,point.z))
+    return blocked ? group.localToWorld(new T.Vector3(0,0,-3.45)) : point
+  }
   function call(index) {
     if(index<0 || riding) return
     s=stops[index].length
@@ -136,16 +149,17 @@ export function tramway(scene,m,game,physics) {
     toggle() {
       if(riding) {
         riding=false
-        const lateral=group.localToWorld(new T.Vector3(0,0,3.45))
+        const lateral=exitPoint()
         physics.warp(lateral.x,lateral.z)
         p.x=lateral.x;p.z=lateral.z;p.y=physics.elevation(p.x,p.z)+1.67
       } else if(request>=0) {
         call(request);request=-1
       } else if(dwell>0) {
         riding=true
+        seatEnd=leadingEnd()
         dwell=Math.min(dwell,2.8)
         p.pitch=-.02
-        p.yaw=bearing+direction*Math.PI/2
+        p.yaw=bearing+seatEnd*Math.PI/2
       }
       game.sound.bell()
     },
@@ -158,7 +172,8 @@ export function tramway(scene,m,game,physics) {
       } else {
         const dist=Math.abs(stops[next].length-s)
         const rel=group.worldToLocal(new T.Vector3(p.x,p.y,p.z))
-        const pedestrian=!riding && Math.abs(rel.z)<1.78 && rel.x*direction>0 && rel.x*direction<8+v*v/7
+        const ahead=rel.x*leadingEnd()
+        const pedestrian=!riding && Math.abs(rel.z)<1.78 && ahead>0 && ahead<8+v*v/7
         const desired=pedestrian?0:Math.min(10.8,Math.sqrt(dist*5))
         v+=clamp(desired-v,-dt*3.7,dt*2.3)
         s+=direction*Math.min(dist,v*dt)
@@ -172,28 +187,27 @@ export function tramway(scene,m,game,physics) {
       }
       opened=clamp(opened+(dwell>.6?1:-1)*dt*2,0,1)
       for(const {pair,end} of doors) pair.position.x=end*(4.84-opened)
-      const [x,z]=sample(s),[a,b]=sample(s-3),[c,d]=sample(s+3)
+      const [x,z]=sample(s)
+      const [a,b]=sample(s<=depot?s-3:s+3)
+      const [c,d]=sample(s<=depot?Math.min(s+3,depot):Math.max(s-3,depot))
       const grade=physics.elevation(c,d)-physics.elevation(a,b)
       group.position.set(x,physics.elevation(x,z)+.1,z)
-      if(Math.hypot(c-a,d-b)>.01) {
-        const angle=Math.atan2(d-b,c-a)
-        if(riding) p.yaw+=angle-bearing
-        bearing=angle
-        group.rotation.set(0,-bearing,Math.atan2(grade,6),'YXZ')
-      }
+      const angle=Math.atan2(d-b,c-a)
+      if(riding) p.yaw+=T.MathUtils.euclideanModulo(angle-bearing+Math.PI,Math.PI*2)-Math.PI
+      bearing=angle
+      group.rotation.set(0,-bearing,Math.atan2(grade,Math.hypot(c-a,d-b)),'YXZ')
       group.updateMatrixWorld()
       const gap=Math.hypot(x-p.x,z-p.z)
       request=-1
       tram.prompt=''
       if(riding) {
-        const seat=group.localToWorld(new T.Vector3(3.76*direction,2.18,.09))
+        const seat=group.localToWorld(new T.Vector3(3.76*seatEnd,2.18,.09))
         p.x=seat.x;p.z=seat.z;p.y=seat.y
         tram.prompt=dwell>0?'Leave tram':'Step off · Next: '+tram.next
-      } else if(dwell>0 && gap<11) tram.prompt='Board tram · '+tram.next
+      } else if(dwell>0 && gap<stopRadius) tram.prompt='Board tram · '+tram.next
       else {
-        request=stops.findIndex(stop=>Math.hypot(stop.x-p.x,stop.z-p.z)<16)
+        request=stops.findIndex(stop=>Math.hypot(stop.x-p.x,stop.z-p.z)<stopRadius)
         if(request>=0) tram.prompt='Call heritage tram'
-        else request=-1
       }
     }
   }
