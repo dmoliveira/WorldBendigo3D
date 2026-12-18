@@ -19,7 +19,23 @@ Press **E** at the fountain to collect your first field note. Choose **Guide to 
 
 For a ride instead, open **M**, choose **Stop 2: Charing Cross** and select **Travel here**. If the tram hasn’t arrived, press **E** to call it. Press **E** when you see **Board tram**. Look out the side as you pass the Shamrock, then press **E** to step off.
 
-The map covers **8,137 building footprints**. Drag to pan, use **+ / −** to zoom, or choose **All sites** to see the route from Central Deborah to Joss House. Pick a pin and follow its **OpenStreetMap** link to compare the location with the real map.
+For a walk up View Street, press **M**, search for **The Capital Theatre** and choose **Travel here**. Face the six columns, then turn left. The red double doors belong to the former fire station. Dudley House is the next building uphill.
+
+![The Capital’s six columns and the red doors of the former Bendigo Fire Station on View Street](docs/assets/view-street.webp)
+
+## 🗺️ Compare the city with the map
+
+Open **M → Buildings**. Choose a source to zoom to an example, then select any coloured outline to see its source ID, approximate area and available height data. Follow the OpenStreetMap link to compare it with the real location. For landmarks, select **View place → Travel here**.
+
+![The former fire station selected on the city map, between Dudley House and The Capital](docs/assets/building-map.webp)
+
+The walk covers **[8,213 footprints](docs/assets/coverage.webp)**: 2,507 from OpenStreetMap, four from Vicmap, 5,699 estimated from aerial imagery and three View Street reconstructions. The Victorian Heritage Register gives the limits of the three sites. The building shapes within them are estimates.
+
+| Ulumbarra Theatre | Yi Yuan Chinese Garden |
+| --- | --- |
+| ![Two flights of steps up to the old gaol towers](docs/assets/ulumbarra.webp) | ![Red-railed bridge across the lily pond towards the garden pavilion](docs/assets/yi-yuan.webp) |
+| **St Paul’s Cathedral** | **Central Deborah Gold Mine** |
+| ![The red brick clock tower and gabled nave of St Paul’s](docs/assets/st-paul.webp) | ![The headframe, winding cables and corrugated sheds at the mine](docs/assets/deborah.webp) |
 
 | Sacred Heart Cathedral | Shamrock Hotel |
 | --- | --- |
@@ -39,7 +55,7 @@ The map covers **8,137 building footprints**. Drag to pan, use **+ / −** to zo
 | Time & weather / mute | **T** / **V** |
 | Settings / fullscreen / return to fountain | **H** / **F** / **R** |
 
-On a phone, use the left stick to move, swipe the scene to look, and tap **Walk** to change pace. Tap the map to visit any of 44 places. Sound starts with your first interaction. Adjust the volume in settings.
+On a phone, use the left stick to move, swipe the scene to look, and tap **Walk** to change pace. Tap the map to visit any of 46 places. Sound starts with your first interaction. Adjust the volume in settings.
 
 With a standard gamepad, use the left stick to move, the right stick to look, the left and right triggers to run and sprint, and the bottom face button to interact.
 
@@ -66,6 +82,6 @@ The city is an interpretation of Bendigo on Dja Dja Wurrung Country. Landmark di
 
 [Release notes](CHANGELOG.md) · [Build and test guide](docs/development.md) · [Evidence register](public/atlas/docs/Evidence.md) · [Sources and licences](NOTICE.md)
 
-Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Additional buildings: Vicmap © State of Victoria and Microsoft Global ML Building Footprints. Terrain © Commonwealth of Australia (Geoscience Australia) 2017, USGS / Mapzen.
+Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Additional data: Vicmap and Victorian Heritage Register © State of Victoria; Microsoft Global ML Building Footprints. Terrain © Commonwealth of Australia (Geoscience Australia) 2017, USGS / Mapzen.
 
 Made by Diego Marinho.

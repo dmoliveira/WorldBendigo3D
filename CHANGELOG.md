@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.5.0 · View Street
+
+- Walk past the gallery, The Capital’s six-column portico, the old fire station and Dudley House. The last two are new map destinations, bringing the total to 46.
+- Climb both flights at Ulumbarra, cross the footbridge in Yi Yuan and find the stone lions outside the Golden Dragon Museum. Updated the tram workshops, Central Deborah headframe, memorial rotunda, Beehive, three churches and two corner hotels.
+- Added 73 aerial estimates and three View Street studies for **8,213 footprints**. The new outlines clear the existing buildings and protected roads, tracks, paths and water. The View Street studies fit within registered heritage sites; their walls are estimates.
+- Open **Map → Buildings** to inspect individual outlines, compare sources and travel to landmarks. Zoom in for sharper streets, creeks, rail lines and the islands in Lake Weeroona. Adjusted landmark approaches and moved the Golden Dragon Museum arrival clear of the wall.
+
 ## 0.4.0 · Neighbourhoods
 
 - Added 5,630 building outlines from Vicmap and Microsoft to the handoff’s 2,507 OpenStreetMap footprints. Rebuilt ground shading, collisions and the in-game map together. The original field atlas remains a comparison view.

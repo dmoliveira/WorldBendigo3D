@@ -16,15 +16,17 @@ Leave the preview running. In a second terminal, use Node.js 24 or newer for the
 ```sh
 npx playwright install chromium
 npm run test:atlas
+npm run test:sites
 npm run test:walk
 MOBILE=1 npm run test:walk
 node tests/route.mjs
-node tests/capture.mjs 0 1 2 8 10 11 18
+node tests/capture.mjs 0 1 2 5 8 10 11 15 16 18 21 25 44 45
 ```
 
 These commands use disposable Chromium sessions and save local captures under `captures/`. Set `BASE_URL` to a different site root including its trailing slash to run against a deployment. The `?inspect` query exposes camera and renderer diagnostics to the test harness.
 
 - `test:atlas` compares 44 street poses and 44 aerial poses against the handoff viewer. The atlas remains a separate free-passage inspection tool.
+- `test:sites` opens the 46 playable destinations through the map. It checks link targets, projected coordinates, spawn clearance, camera headings and interactions. It picks the former fire station by its outline, then drives the WebAssembly controller across Yi Yuan’s bridge, through the pavilion, up both Ulumbarra stair flights and across the landing, in both directions. Town Hall’s accessible porch is inside its mapped roof outline.
 - `test:walk` tests the menu footer, movement speed, a field note, audio loading, a collision, the Town Hall threshold in both directions, a tram ride, weather and reset. The touch run exercises pace switching, steering, discovery and the entrance.
 - `route.mjs` feeds the same waypoints to the registered Rust colliders at 30, 60 and 120 simulated display frames per second. The cathedral → fountain → park → Pall Mall → hotel → hall run covers about 1,048 m in 5,118 fixed steps. It also simulates a tram round trip, checking stop order, camera continuity and the exit by the mine. These checks do not measure GPU frame rates.
 
@@ -52,10 +54,24 @@ With the Python environment below, regenerate the supplement before the ground m
 ```sh
 .venv/bin/pip install 'shapely>=2,<3'
 .venv/bin/python tools/footprints.py .venv/map-cache
+.venv/bin/python tools/check_map.py .venv/map-cache
 .venv/bin/python tools/bake.py
 ```
 
-The tool caches the source downloads. The Vicmap WFS is live; retain its cached response for an exact rebuild. Original outlines take precedence. The Microsoft layer uses a median translation from 428 overlapping footprints (intersection/union ≥ 0.62), 1.73 m west and 1.39 m south for this snapshot. We accept estimates for unnamed OSM buildings without mapped height or levels only above 0.72 overlap. We exclude additions overlapping existing buildings, buffered streets, paths, railway lines, visible watercourses, pitches and the lake. We do not split merged estimates across existing lots. Residential use, entrances, windows, roof profiles and many heights remain inferred. See [data credits](../NOTICE.md).
+The tool caches the source downloads. Retain both Victorian WFS responses for an exact rebuild. Run `python tools/check_map.py` without a cache for an offline check of the shipped outlines, IDs, bounds, mutual intersections and protected corridors. With the cache it also checks all three heritage boundaries and measures each edge fit against the original aligned roof.
+
+The 8,213 outlines consist of the original 2,507, four Vicmap polygons, 5,699 Microsoft estimates and three interpretive plans. Original outlines take priority. The Microsoft layer uses a median translation from 428 overlapping footprints (intersection/union ≥ 0.62), 1.73 m west and 1.39 m south for this snapshot. Microsoft supplies 4,417 estimated heights on additions and 508 on unnamed OSM buildings without mapped height or levels (overlap ≥ 0.72).
+
+We exclude additions overlapping existing buildings, buffered streets, paths, railway lines, visible watercourses, pitches and the lake. A final pass trims small overhangs on rejected aerial roofs. Each fit must retain at least 95% of the source area after rounding, move the centroid at most 35 cm and keep the boundary difference within 75 cm. The 73 accepted IDs are in `fitted`. These are limits on edits to the aerial estimates, not measurements of real-world accuracy. Residential use, entrances, windows, roof profiles and many heights remain inferred. See [data credits](../NOTICE.md).
+
+### Landmark alignment
+
+![Bendigo at the same scale before and after supplementing the atlas outlines](assets/coverage.webp)
+
+- [View Street](../app/view-street.js) uses The Capital’s OSM node `n8079517217` and a 0.818 radian street axis. The `study:` IDs H0119, H1334 and H0793 are Victorian Heritage Register numbers. The three estimated plans sit inside the registered sites. The Capital’s six 10 m columns and 20 m façade follow the [venue description](https://www.bendigoregion.com.au/arts-culture-theatres/space/the-capital). The gallery shows the earlier frontage.
+- [Ulumbarra](../app/heritage.js) uses wall `w1075234576`, entrance path `w1075234574` and stairways `w1075234571` and `w1075239017`. The rise is inferred. The Rust ground profile and the treads leave a landing for the crossing footway. The Bridge Hotel uses the mapped block with a short chamfer at the street corner in the game model.
+- [Dai Gum San](../app/dai-gum-san.js) places the museum doors at the end of `w622573103` and the garden gate at the break in `w1349121203`. The pavilion follows estimated roof `ms:72005`; only the posts and benches block movement. The planted beds, bridge and pond are interpretive.
+- **Map → Buildings** paints the source outlines in local metres. Selecting a footprint shows the source ID and data attached to it. The area is the projected plan area. A mapped level count or estimated height can differ from the visible roofline of a custom model. The map draws visible stream and canal sections, ponds, Lake Weeroona’s islands and the railway in addition to the tramway. Street-scale views use vector paths; the minimap reuses a cached image.
 
 ## Rebuild the art
 
